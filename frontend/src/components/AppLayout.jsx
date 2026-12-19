@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/auth'
 import ChangePasswordDialog from './ChangePasswordDialog'
 import ErrorBoundary from './ErrorBoundary'
@@ -8,6 +8,7 @@ import {
   ChartIcon,
   ChecklistIcon,
   HomeIcon,
+  InboxIcon,
   LogOutIcon,
   TableIcon,
   UsersIcon,
@@ -20,14 +21,17 @@ const NAV_BY_ROLE = {
     { to: '/admin/tasks', label: 'My tasks', Icon: ChecklistIcon },
     { to: '/admin/events', label: 'Events', Icon: CalendarIcon },
     { to: '/admin/schedule', label: 'Schedule', Icon: TableIcon },
+    { to: '/admin/bookings', label: 'Bookings', Icon: InboxIcon },
     { to: '/admin/analytics', label: 'Analytics', Icon: ChartIcon },
-    { to: '/admin/accounts', label: 'Accounts', Icon: UsersIcon },
+    // Seven don't fit a phone's bottom bar, so there this one is in the account menu.
+    { to: '/admin/accounts', label: 'Accounts', Icon: UsersIcon, inMenu: true },
   ],
   officer: [
     { to: '/officer', label: 'Home', Icon: HomeIcon, end: true },
     { to: '/officer/tasks', label: 'My tasks', Icon: ChecklistIcon },
     { to: '/officer/events', label: 'Events', Icon: CalendarIcon },
     { to: '/officer/schedule', label: 'Schedule', Icon: TableIcon },
+    { to: '/officer/bookings', label: 'Bookings', Icon: InboxIcon },
     { to: '/officer/analytics', label: 'Analytics', Icon: ChartIcon },
   ],
   staff: [
@@ -35,8 +39,11 @@ const NAV_BY_ROLE = {
     { to: '/staff/tasks', label: 'My tasks', Icon: ChecklistIcon },
     { to: '/staff/events', label: 'My events', Icon: CalendarIcon },
     { to: '/staff/schedule', label: 'Schedule', Icon: TableIcon },
+    { to: '/staff/bookings', label: 'Bookings', Icon: InboxIcon },
   ],
   department: [
+    { to: '/department', label: 'Home', Icon: HomeIcon, end: true },
+    { to: '/department/book', label: 'Book a venue', Icon: CalendarIcon },
     { to: '/department/schedule', label: 'Schedule', Icon: TableIcon },
   ],
 }
@@ -50,6 +57,7 @@ export default function AppLayout() {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const items = NAV_BY_ROLE[user.role] || []
+  const phoneItems = items.filter((item) => !item.inMenu)
   const [menuOpen, setMenuOpen] = useState(false)
   const [pwOpen, setPwOpen] = useState(false)
   const menuRef = useRef(null)
@@ -99,6 +107,12 @@ export default function AppLayout() {
                   <div className="text-sm font-medium text-gray-900 truncate">{user.name}</div>
                   <div className="text-xs text-gray-500 truncate">{user.email}</div>
                 </div>
+                {items.filter((item) => item.inMenu).map(({ to, label, Icon }) => (
+                  <Link key={to} to={to} onClick={() => setMenuOpen(false)} className="md:hidden px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2">
+                    <Icon width={16} height={16} />
+                    {label}
+                  </Link>
+                ))}
                 <button
                   onClick={() => { setMenuOpen(false); setPwOpen(true); }}
                   className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
@@ -166,9 +180,9 @@ export default function AppLayout() {
       <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-20">
         <div
           className="grid px-2 py-1.5"
-          style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${phoneItems.length}, minmax(0, 1fr))` }}
         >
-          {items.map(({ to, label, Icon, end }) => (
+          {phoneItems.map(({ to, label, Icon, end }) => (
             <NavLink
               key={to}
               to={to}

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\BuildingController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DepartmentController;
@@ -37,6 +38,21 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/schedule', [ScheduleController::class, 'index']);
     Route::get('/venues', [VenueController::class, 'index']);
     Route::get('/departments', [DepartmentController::class, 'index']);
+    Route::get('/bookings', [BookingController::class, 'index']);
+    Route::get('/availability', [BookingController::class, 'availability']);
+    Route::get('/event-clashes', [EventController::class, 'clashes'])->middleware('role:admin,department');
+
+    // Departments book, change and back out; the EMD answers.
+    Route::middleware('role:department')->group(function () {
+        Route::post('/bookings', [BookingController::class, 'store']);
+        Route::post('/bookings/{booking}/change', [BookingController::class, 'change']);
+        Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel']);
+    });
+    Route::middleware('role:admin,officer')->group(function () {
+        Route::post('/bookings/{booking}/approve', [BookingController::class, 'approve']);
+        Route::post('/bookings/{booking}/decline', [BookingController::class, 'decline']);
+        Route::post('/bookings/{booking}/choose', [BookingController::class, 'choose']);
+    });
 
     // The EMD only: its events, tasks, files and reports are never open to other departments.
     Route::middleware('role:admin,officer,staff')->group(function () {
@@ -75,7 +91,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/departments/{department}', [DepartmentController::class, 'update']);
         Route::delete('/departments/{department}', [DepartmentController::class, 'destroy']);
         Route::post('/departments/{department}/merge', [DepartmentController::class, 'merge']);
-        Route::get('/event-clashes', [EventController::class, 'clashes']);
         Route::post('/venues', [VenueController::class, 'store']);
         Route::put('/venues/{venue}', [VenueController::class, 'update']);
         Route::delete('/venues/{venue}', [VenueController::class, 'destroy']);

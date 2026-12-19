@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import api from '../lib/api'
 import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
 import Dialog, { Field, inputClass } from '../components/Dialog'
 import LoadError from '../components/LoadError'
+import ManageTabs from '../components/ManageTabs'
 import RowButton from '../components/RowButton'
 import Select from '../components/Select'
 
@@ -77,8 +77,8 @@ export default function VenuesPage() {
 
   return (
     <div className="max-w-4xl mx-auto">
-      <Link to="/admin/schedule" className="text-sm text-gray-500 hover:text-neu-green">← Schedule</Link>
-      <div className="flex items-start justify-between gap-4 mt-2 mb-6 flex-wrap">
+      <ManageTabs />
+      <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
         {/* Kept narrow so the buttons stay beside the title, as in the original layout. */}
         <div className="max-w-xl">
           <h1 className="text-2xl md:text-3xl font-semibold text-gray-900">Venues</h1>

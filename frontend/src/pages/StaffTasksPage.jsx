@@ -3,7 +3,16 @@ import api from '../lib/api'
 import { useAuth } from '../contexts/auth'
 import LoadError from '../components/LoadError'
 import StatCard from '../components/StatCard'
+import Tabs from '../components/Tabs'
 import TaskRow from '../components/TaskRow'
+
+const FILTERS = [
+  { value: 'open', label: 'Open' },
+  { value: 'all', label: 'All' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'done', label: 'Done' },
+]
 
 export default function StaffTasksPage() {
   const { user } = useAuth()
@@ -71,13 +80,7 @@ export default function StaffTasksPage() {
         <StatCard label="Done" value={data.summary.done} accent="green" />
       </section>
 
-      <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1 mb-4 w-fit max-w-full overflow-x-auto">
-        <FilterBtn active={filter === 'open'} onClick={() => setFilter('open')} label="Open" />
-        <FilterBtn active={filter === 'all'} onClick={() => setFilter('all')} label="All" />
-        <FilterBtn active={filter === 'pending'} onClick={() => setFilter('pending')} label="Pending" />
-        <FilterBtn active={filter === 'in_progress'} onClick={() => setFilter('in_progress')} label="In progress" />
-        <FilterBtn active={filter === 'done'} onClick={() => setFilter('done')} label="Done" />
-      </div>
+      <Tabs label="Show" tabs={FILTERS} value={filter} onChange={setFilter} className="mb-4" />
 
       {filtered.length === 0 ? (
         <div className="bg-white rounded-xl border border-gray-200 border-dashed p-10 text-center text-sm text-gray-500">
@@ -97,18 +100,5 @@ export default function StaffTasksPage() {
         </div>
       )}
     </div>
-  )
-}
-
-function FilterBtn({ active, onClick, label }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition ${
-        active ? 'bg-neu-green text-white' : 'text-gray-600 hover:bg-gray-100'
-      }`}
-    >
-      {label}
-    </button>
   )
 }

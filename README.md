@@ -24,15 +24,17 @@ A web application for event planning and task management with rule-based event r
 2. **Task Assignment & Tracking** — Tasks per event, each with an owner, due date, priority and status; everyone has a My tasks page
 3. **Rule-Based Event Readiness Classification** — Hardcoded On Track / At Risk / Critical rules that also say why, plus an Analytics page
 4. **Reports & Document Management** — PDF event reports, Excel or CSV export of the Schedule, and file upload and download (PDF, Word, Excel, JPG, PNG, up to 10 MB)
-5. **Venue Double-Booking Warning** — Warns when an event overlaps another booking at the same venue and time
+5. **No Double Bookings** — Two events or bookings can never hold the same venue and time, even when two people save at the same moment
+6. **Online Booking** — Other departments see a venue's free hours and book it themselves. A booking is penciled in until the EMD approves it, and a waitlist takes over when a slot is freed
 
 Also included: automatic daily backups (database and documents), and a one-time import of the EMD's schedule spreadsheet.
 
 ## User Roles
 
-- **Administrator** — Full access: manages the schedule (adds, edits, cancels and deletes events), venues and user accounts; the only role that can delete documents
-- **Officer** — Prepares events: adds and edits tasks, uploads documents, makes reports, views Analytics, exports the Schedule
+- **Administrator** — Full access: manages the schedule (adds, edits, cancels and deletes events), answers bookings, and manages venues, departments and user accounts; the only role that can delete documents
+- **Officer** — Answers bookings and prepares events: adds and edits tasks, uploads documents, makes reports, views Analytics, exports the Schedule
 - **Staff** — Sees every event and the Schedule, and updates the status of their own tasks
+- **Department** — Another college or office: books venues, changes or cancels its own bookings, and sees a short version of the Schedule. It can't open the EMD's tasks, files or reports
 
 ---
 
@@ -227,6 +229,8 @@ All demo accounts use password: **`password123`**
 | `liza.staff@emd.test` | Staff |
 | `ben.staff@emd.test` | Staff |
 | `carla.staff@emd.test` | Staff |
+| `cas@emd.test` | Department (College of Arts and Sciences) |
+| `ced@emd.test` | Department (College of Education) |
 
 ---
 
@@ -250,7 +254,7 @@ cd C:\laragon\www\EMDTracker\backend
 php artisan test
 ```
 
-The tests use a temporary in-memory database, so they never touch your demo data. The 113 tests cover the readiness rules, event statuses, the double-booking check, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
+The tests use a temporary in-memory database, so they never touch your demo data. The 159 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
 
 ---
 
@@ -270,7 +274,7 @@ C:\laragon\www\EMDTracker\
 │   │   ├── Http/Controllers/Api/   API endpoints
 │   │   ├── Http/Middleware/         Roles, JSON, finished events, daily backup
 │   │   ├── Models/                  Eloquent models
-│   │   └── Services/                Readiness, overlaps, import/export, backups
+│   │   └── Services/                Readiness, bookings, overlaps, import/export, backups
 │   ├── database/
 │   │   ├── migrations/              Schema definitions
 │   │   └── seeders/                 Demo data

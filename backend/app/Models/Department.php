@@ -36,6 +36,11 @@ class Department extends Model
         return $this->hasMany(Event::class);
     }
 
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class);
+    }
+
     // What the Schedule shows: "CAS", or the full name when there's no short one.
     public function label(): string
     {

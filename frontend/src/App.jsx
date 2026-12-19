@@ -15,6 +15,9 @@ import StaffManagementPage from './pages/StaffManagementPage'
 import SchedulePage from './pages/SchedulePage'
 import VenuesPage from './pages/VenuesPage'
 import DepartmentsPage from './pages/DepartmentsPage'
+import BookingsPage from './pages/BookingsPage'
+import BookVenuePage from './pages/BookVenuePage'
+import MyBookingsPage from './pages/MyBookingsPage'
 
 function App() {
   return (
@@ -41,6 +44,7 @@ function App() {
             <Route path="staff" element={<Navigate to="/admin/accounts" replace />} />
             <Route path="events" element={<EventsPage />} />
             <Route path="schedule" element={<SchedulePage />} />
+            <Route path="bookings" element={<BookingsPage />} />
             <Route path="venues" element={<VenuesPage />} />
             <Route path="departments" element={<DepartmentsPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
@@ -58,6 +62,7 @@ function App() {
             <Route path="tasks" element={<StaffTasksPage />} />
             <Route path="events" element={<EventsPage />} />
             <Route path="schedule" element={<SchedulePage />} />
+            <Route path="bookings" element={<BookingsPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
           </Route>
 
@@ -73,6 +78,7 @@ function App() {
             <Route path="tasks" element={<StaffTasksPage />} />
             <Route path="events" element={<EventsPage />} />
             <Route path="schedule" element={<SchedulePage />} />
+            <Route path="bookings" element={<BookingsPage />} />
           </Route>
 
           <Route
@@ -83,7 +89,9 @@ function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<Navigate to="/department/schedule" replace />} />
+            <Route index element={<MyBookingsPage />} />
+            <Route path="book" element={<BookVenuePage key="new" />} />
+            <Route path="bookings/:id/change" element={<BookVenuePage />} />
             <Route path="schedule" element={<SchedulePage />} />
           </Route>
 

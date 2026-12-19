@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Event;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +21,7 @@ class VenueClashes
     public static function between(Event $a, Event $b): bool
     {
         // Venue ids from the form arrive as text, so compare them as numbers.
-        if ($a->is($b) || ! $a->venue_id || (int) $a->venue_id !== (int) $b->venue_id) {
+        if (($a->exists && $a->is($b)) || ! $a->venue_id || (int) $a->venue_id !== (int) $b->venue_id) {
             return false;
         }
         if ($a->status === 'cancelled' || $b->status === 'cancelled' || ! self::sameRoom($a->venue_details, $b->venue_details)) {
@@ -46,17 +47,12 @@ class VenueClashes
             return collect();
         }
         $ignore ??= $event->exists ? $event->id : null;
-        $start = $event->event_date->toDateString();
-        $end = ($event->end_date ?? $event->event_date)->toDateString();
 
         return Event::with('venue:id,name')
             ->where('venue_id', $event->venue_id)
             ->where('status', '!=', 'cancelled')
             ->when($ignore, fn ($q) => $q->whereKeyNot($ignore))
-            ->whereDate('event_date', '<=', $end)
-            ->where(fn ($q) => $q
-                ->whereDate('end_date', '>=', $start)
-                ->orWhere(fn ($single) => $single->whereNull('end_date')->whereDate('event_date', '>=', $start)))
+            ->tap(fn ($q) => self::sameDays($q, $event))
             ->orderBy('event_date')
             ->orderBy('event_time')
             // While a venue is locked for saving, read what's really there now.
@@ -64,6 +60,16 @@ class VenueClashes
             ->get()
             ->filter(fn (Event $other) => self::between($event, $other))
             ->values();
+    }
+
+    // Narrows events or bookings to those on at least one of the event's days.
+    public static function sameDays(Builder $query, Event $event): void
+    {
+        $start = $event->event_date->toDateString();
+        $query->whereDate('event_date', '<=', ($event->end_date ?? $event->event_date)->toDateString())
+            ->where(fn ($q) => $q
+                ->whereDate('end_date', '>=', $start)
+                ->orWhere(fn ($single) => $single->whereNull('end_date')->whereDate('event_date', '>=', $start)));
     }
 
     /**
@@ -99,7 +105,7 @@ class VenueClashes
     public static function summary(Event $event): array
     {
         return [
-            'id' => $event->id,
+            'id' => $event->id ?? "b{$event->booking_id}",
             'name' => $event->name,
             'event_date' => $event->event_date->toDateString(),
             'end_date' => $event->end_date?->toDateString(),

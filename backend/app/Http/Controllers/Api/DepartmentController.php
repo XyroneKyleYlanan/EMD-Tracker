@@ -40,9 +40,9 @@ class DepartmentController extends Controller
     // One that's in use is merged or hidden instead, so its events and accounts keep a department.
     public function destroy(Department $department): JsonResponse
     {
-        if ($department->events()->exists() || $department->users()->exists()) {
+        if ($department->events()->exists() || $department->users()->exists() || $department->bookings()->exists()) {
             return response()->json([
-                'message' => 'This department has events or accounts. Merge it into another department, or hide it.',
+                'message' => 'This department has events, bookings or accounts. Merge it into another department, or hide it.',
             ], 422);
         }
 
@@ -64,6 +64,7 @@ class DepartmentController extends Controller
         DB::transaction(function () use ($department, $into) {
             $department->events()->update(['department_id' => $into->id, 'department' => $into->label()]);
             $department->users()->update(['department_id' => $into->id]);
+            $department->bookings()->update(['department_id' => $into->id]);
             $department->delete();
         });
 

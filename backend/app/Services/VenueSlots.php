@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Booking;
 use App\Models\Event;
 use App\Models\Venue;
 use Closure;
@@ -19,32 +20,49 @@ class VenueSlots
      * Runs the check and the save together while the venue is locked, so two
      * people saving at the same moment can't both get the slot.
      */
-    public static function reserve(?int $venueId, Closure $save): mixed
+    public static function reserve(int|array|null $venues, Closure $save): mixed
     {
-        return DB::transaction(function () use ($venueId, $save) {
-            Venue::whereKey($venueId)->lockForUpdate()->first();
+        return DB::transaction(function () use ($venues, $save) {
+            // Always in the same order, so two people moving events both ways never wait for each other.
+            Venue::whereKey(array_filter((array) $venues))->orderBy('id')->lockForUpdate()->get();
 
             return $save();
         });
     }
 
     /**
-     * The bookings already holding this slot. Events that are over are history,
-     * so they're never checked.
+     * What already holds this slot: events, and pencil bookings waiting for the
+     * EMD. Events that are over are history, so they're never checked.
      */
-    public static function conflicts(Event $slot, ?int $ignore = null): Collection
+    public static function conflicts(Event $slot, ?int $ignore = null, ?int $ignoreBooking = null): Collection
     {
         if (! $slot->event_date || Event::statusForDate($slot->event_date, $slot->end_date, $slot->end_time) === 'completed') {
             return collect();
         }
 
-        return VenueClashes::for($slot, $ignore);
+        $ignore ??= $slot->id;
+        $ignoreBooking ??= $slot->getAttribute('booking_id');
+
+        return VenueClashes::for($slot, $ignore)->concat(
+            Booking::with(['department', 'venue:id,name'])
+                ->status('pencil')
+                ->where('venue_id', $slot->venue_id)
+                ->when($ignoreBooking, fn ($q) => $q->whereKeyNot($ignoreBooking))
+                // An event isn't in the way of the move its own department asked for.
+                ->when($ignore, fn ($q) => $q->where(fn ($other) => $other->whereNull('changes_event_id')->orWhere('changes_event_id', '!=', $ignore)))
+                ->tap(fn ($q) => VenueClashes::sameDays($q, $slot))
+                ->orderBy('event_date')->orderBy('event_time')
+                ->when(DB::transactionLevel() > 0, fn ($q) => $q->lockForUpdate())
+                ->get()
+                ->map->asEvent()
+                ->filter(fn (Event $pencil) => $slot->status !== 'cancelled' && VenueClashes::between($slot, $pencil)),
+        )->values();
     }
 
     // Call inside reserve(), before saving.
-    public static function refuseIfTaken(Event $slot): void
+    public static function refuseIfTaken(Event $slot, ?int $ignore = null, ?int $ignoreBooking = null): void
     {
-        $conflicts = self::conflicts($slot);
+        $conflicts = self::conflicts($slot, $ignore, $ignoreBooking);
         if ($conflicts->isEmpty()) {
             return;
         }

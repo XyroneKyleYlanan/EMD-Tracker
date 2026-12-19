@@ -83,7 +83,7 @@ Files: `frontend/src/pages/SchedulePage.jsx`, new `frontend/src/components/Colum
 - The form's violet warning becomes a message that says the slot is taken, and Save is off until it's free.
 - Tests: each path above; back-to-back is allowed; editing only the remarks of an overlapping event is allowed.
 
-### B4. Book a venue
+### B4. Book a venue (done)
 - Table and model `bookings` as in the design. `Booking::asEvent(): Event` gives an unsaved event with the same slot, so the same overlap rules apply to both.
 - `GET /availability?venue_id&date`, `GET /bookings`, `POST /bookings`, `POST /bookings/{booking}/cancel`.
 - `POST /bookings` saves a pencil booking. If the slot is taken it returns 409 with who has it, and saves a waitlist entry only when `waitlist` is true.
@@ -91,32 +91,32 @@ Files: `frontend/src/pages/SchedulePage.jsx`, new `frontend/src/components/Colum
 - Pencil bookings whose date has passed become expired, in the same step that completes past events.
 - Tests: free slot, taken slot, waitlist order, limits, past dates, other departments' bookings are hidden.
 
-### B5. Approve and decline
+### B5. Approve and decline (done)
 - `POST /bookings/{booking}/approve` and `/decline` (a reason is required), for Admin and Officer.
 - Approving creates the event in the same transaction and links it (`bookings.event_id`).
 - Tests: the created event matches the booking; Staff and Department are refused; already answered returns 409; a start time that has passed is refused; the requester's account is deactivated.
 
-### B6. Backing out and the waitlist
+### B6. Backing out and the waitlist (done)
 - `App\Services\Waitlist::advance(int $venueId): Collection` goes through the line in order and turns every entry whose slot is free into a pencil booking. It runs inside the transaction that freed the slot.
 - Runs after: an event is cancelled, deleted or moved; a booking is declined, cancelled or expired.
 - `POST /bookings/{booking}/choose`: the office gives the slot to someone else in line; the one it replaces goes back to its place.
 - Tests: the cases in the design's "Waitlist" and "Backing out" parts.
 
-### B7. Ask for a change to an approved booking
+### B7. Ask for a change to an approved booking (done)
 - `POST /bookings/{booking}/change` saves a pencil booking with `changes_event_id`. The old slot is kept until it's approved, then the same event moves and is marked Rescheduled.
 - Tests: approved, declined, and a new slot that overlaps the event's own old slot.
 
-### B8. Emails
+### B8. Emails (done)
 - One notification class per message in the design's table, sent after the response.
 - Tests: the right person gets each one; a failed email is logged and the approval still stands.
 
-### B9. Department screens
+### B9. Department screens (done)
 - Home (My bookings), Book a venue, Schedule. Same layout and menu as the other roles.
 
-### B10. Office screens
+### B10. Office screens (done)
 - Bookings page (Waiting, Waitlist, Answered), "Waiting for approval" on Home, the waitlist in the event panel, and pencil bookings on the Schedule with a dashed border.
 
-### B11. Final check of this part
+### B11. Final check of this part (done)
 - Every page for all four roles at desktop and phone sizes, then a review of the whole change.
 
 ---

@@ -8,7 +8,17 @@ import EventListView from '../components/EventListView'
 import EventDetailDrawer from '../components/EventDetailDrawer'
 import EventFormDialog from '../components/EventFormDialog'
 import LoadError from '../components/LoadError'
+import Tabs from '../components/Tabs'
 import { CalendarIcon, ChecklistIcon } from '../components/icons'
+
+const VIEWS = [
+  { value: 'calendar', label: 'Calendar', Icon: CalendarIcon },
+  { value: 'list', label: 'List', Icon: ChecklistIcon },
+]
+const SHOWN = [
+  { value: true, label: 'EMD-prepared' },
+  { value: false, label: 'All events' },
+]
 
 export default function EventsPage() {
   const { user } = useAuth()
@@ -55,7 +65,6 @@ export default function EventsPage() {
   }
 
   function choosePrepared(value) {
-    if (value === preparedOnly) return
     setLoading(true)
     setPreparedOnly(value)
   }
@@ -122,16 +131,10 @@ export default function EventsPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-6">
-        <div className="hidden md:flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1 w-fit">
-          <ViewToggle active={view === 'calendar'} onClick={() => setView('calendar')} Icon={CalendarIcon} label="Calendar" />
-          <ViewToggle active={view === 'list'} onClick={() => setView('list')} Icon={ChecklistIcon} label="List" />
+        <div className="hidden md:block">
+          <Tabs label="View" tabs={VIEWS} value={view} onChange={setView} />
         </div>
-        {canFilter && (
-          <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1 w-fit">
-            <FilterToggle active={preparedOnly} onClick={() => choosePrepared(true)} label="EMD-prepared" />
-            <FilterToggle active={!preparedOnly} onClick={() => choosePrepared(false)} label="All events" />
-          </div>
-        )}
+        {canFilter && <Tabs label="Show" tabs={SHOWN} value={preparedOnly} onChange={choosePrepared} />}
       </div>
 
       {loading ? (
@@ -167,32 +170,5 @@ export default function EventsPage() {
         />
       )}
     </div>
-  )
-}
-
-function FilterToggle({ active, onClick, label }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
-        active ? 'bg-neu-green text-white' : 'text-gray-600 hover:bg-gray-100'
-      }`}
-    >
-      {label}
-    </button>
-  )
-}
-
-function ViewToggle({ active, onClick, Icon, label }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition ${
-        active ? 'bg-neu-green text-white' : 'text-gray-600 hover:bg-gray-100'
-      }`}
-    >
-      <Icon width={16} height={16} />
-      {label}
-    </button>
   )
 }

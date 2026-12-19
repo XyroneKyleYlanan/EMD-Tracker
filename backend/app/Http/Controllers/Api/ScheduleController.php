@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\Event;
+use App\Models\User;
 use App\Services\ScheduleExport;
 use App\Services\VenueClashes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -63,7 +66,34 @@ class ScheduleController extends Controller
             $rows = $rows->map(fn (array $row) => Arr::only($row, self::FOR_DEPARTMENTS));
         }
 
-        return response()->json(['year' => $year, 'current_year' => today()->year, 'years' => $years, 'events' => $rows]);
+        return response()->json([
+            'year' => $year, 'current_year' => today()->year, 'years' => $years, 'events' => $rows,
+            'pencil' => $this->pencil($year, $request->user()),
+        ]);
+    }
+
+    /**
+     * Bookings waiting for the EMD's answer. They hold their slot, so everyone
+     * sees them; what another department planned stays private.
+     */
+    private function pencil(int $year, User $user): Collection
+    {
+        return Booking::with(['department', 'venue.building'])->status('pencil')
+            ->whereYear('event_date', $year)->orderBy('event_date')->orderBy('event_time')->get()
+            ->map(fn (Booking $b) => [
+                'id' => "b{$b->id}",
+                'name' => $user->isDepartment() && $user->department_id !== $b->department_id ? null : $b->name,
+                'department' => $b->department->label(),
+                'event_date' => $b->event_date->toDateString(),
+                'end_date' => $b->end_date?->toDateString(),
+                'event_time' => $b->event_time,
+                'end_time' => $b->end_time,
+                'location' => $b->location,
+                'venue' => $b->venue->name,
+                'building' => $b->venue->building?->only(['id', 'name', 'color']),
+                'event_type' => 'internal',
+                'status' => 'pencil',
+            ]);
     }
 
     /**

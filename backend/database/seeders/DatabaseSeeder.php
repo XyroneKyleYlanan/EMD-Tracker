@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Department;
 use App\Models\Document;
 use App\Models\Event;
 use App\Models\Setting;
@@ -47,6 +48,19 @@ class DatabaseSeeder extends Seeder
             'is_active' => true,
             'email_verified_at' => now(),
         ]);
+
+        // Two departments, so one can wait for a slot the other holds.
+        foreach (['CAS', 'CED'] as $short) {
+            User::create([
+                'name' => "{$short} Secretary",
+                'email' => strtolower($short).'@emd.test',
+                'password' => Hash::make('password123'),
+                'role' => 'department',
+                'department_id' => Department::where('short_name', $short)->value('id'),
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ]);
+        }
 
         $staffData = [
             ['Anna Reyes', 'anna.staff@emd.test'],

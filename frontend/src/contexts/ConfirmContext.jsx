@@ -22,7 +22,7 @@ export function ConfirmProvider({ children }) {
   )
 }
 
-function ConfirmDialog({ title, message, action, danger = true, onReply }) {
+function ConfirmDialog({ title, message, action, dismiss = 'Cancel', danger = true, onReply }) {
   const cancelRef = useRef(null)
   useEscapeKey(() => onReply(false))
 
@@ -41,7 +41,7 @@ function ConfirmDialog({ title, message, action, danger = true, onReply }) {
         {message && <p id="confirm-message" className="mt-2 text-sm text-gray-600 break-words">{message}</p>}
         <div className="mt-6 flex items-center justify-end gap-2">
           <button ref={cancelRef} type="button" onClick={() => onReply(false)} className="text-sm text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-neu-green">
-            Cancel
+            {dismiss}
           </button>
           <button
             type="button"

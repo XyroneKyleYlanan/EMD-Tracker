@@ -11,3 +11,5 @@ paolo.staff@emd.test		Staff
 liza.staff@emd.test		Staff
 ben.staff@emd.test		Staff
 carla.staff@emd.test		Staff
+cas@emd.test			Department (CAS)
+ced@emd.test			Department (CED)

@@ -22,7 +22,7 @@ export default function DateTimeDisplay() {
   })
 
   return (
-    <div className="text-sm md:text-right">
+    <div className="text-sm whitespace-nowrap md:text-right">
       <div className="text-gray-900 font-medium">{dateStr}</div>
       <div className="text-gray-500 mt-0.5">{timeStr}</div>
     </div>

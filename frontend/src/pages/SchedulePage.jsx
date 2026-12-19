@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import api from '../lib/api'
 import { downloadFile } from '../lib/download'
 import { useAuth } from '../contexts/auth'
@@ -11,9 +11,10 @@ import ColumnFilter from '../components/ColumnFilter'
 import EventBadges, { RescheduledNote } from '../components/EventBadges'
 import FilterDialog from '../components/FilterDialog'
 import LoadError from '../components/LoadError'
+import MenuButton from '../components/MenuButton'
 import ReadinessBadge from '../components/ReadinessBadge'
 import Select from '../components/Select'
-import { ChevronDownIcon, FilterIcon, SearchIcon } from '../components/icons'
+import { FilterIcon, SearchIcon } from '../components/icons'
 import { formatDateRange, formatDayMonth, formatMonthYear, formatTimeRange } from '../lib/format'
 import { COLUMNS, choicesFor, matchesFilters, monthFor } from '../lib/scheduleFilters'
 
@@ -26,6 +27,7 @@ export default function SchedulePage() {
   const { user } = useAuth()
   const toast = useToast()
   const confirm = useConfirm()
+  const navigate = useNavigate()
   const isAdmin = user.role === 'admin'
   const canExport = isAdmin || user.role === 'officer'
   // Other departments see what's booked, without the EMD's own columns or event panel.
@@ -41,7 +43,8 @@ export default function SchedulePage() {
   const [filters, setFilters] = useState({})
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
-  const openEvent = isDepartment ? undefined : setSelectedId
+  // A pencil booking isn't an event yet, so it opens where it's answered.
+  const openRow = isDepartment ? undefined : (row) => (row.status === 'pencil' ? navigate(`/${user.role}/bookings`) : setSelectedId(row.id))
   const [formOpen, setFormOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState(null)
 
@@ -75,7 +78,7 @@ export default function SchedulePage() {
   // The file has exactly the rows on screen, so a filtered page sends their ids.
   async function handleExport(format) {
     const params = new URLSearchParams({ year: shownYear, format })
-    if (filtered) params.set('ids', rows.map((row) => row.id).join(','))
+    if (filtered) params.set('ids', exported.map((row) => row.id).join(','))
     try {
       await downloadFile(`/schedule/export?${params}`, `emd-schedule-${shownYear}.${format}`)
     } catch {
@@ -110,14 +113,18 @@ export default function SchedulePage() {
   }
 
   const years = [...(data?.years || [year])].reverse()
-  const allRows = data?.events || []
+  // Pencil bookings hold their slot, so they're listed with the events.
+  const start = (row) => `${row.event_date} ${row.event_time || ''}`
+  const allRows = [...(data?.events || []), ...(data?.pencil || [])].sort((a, b) => start(a).localeCompare(start(b)))
   const query = search.trim().toLowerCase()
   const shownYear = data?.year ?? year
   const rows = allRows.filter((e) =>
     matchesFilters(e, filters) &&
-    (!query || [e.name, e.event_type, e.department, e.location, e.control_number, e.remarks, e.clashes?.length ? 'overlap' : null]
+    (!query || [e.name, e.event_type, e.department, e.location, e.control_number, e.remarks, e.clashes?.length ? 'overlap' : null, e.status === 'pencil' ? 'pencil booked' : null]
       .some((v) => v && v.toLowerCase().includes(query)))
   )
+  // The file is the office's record, so it has only real events.
+  const exported = rows.filter((row) => row.status !== 'pencil')
   const filterCount = COLUMNS.filter(({ key }) => filters[key]?.length).length
   const filtered = filterCount > 0 || !!query
   const months = []
@@ -151,14 +158,23 @@ export default function SchedulePage() {
         </div>
         {canExport && (
           <div className="flex flex-wrap items-center gap-2">
-            <ExportMenu onExport={handleExport} shown={filtered ? rows.length : null} disabled={rows.length === 0} />
+            <MenuButton
+              label="Export"
+              disabled={exported.length === 0}
+              items={[
+                { label: 'Excel (.xlsx)', hint: 'With the building colors', onClick: () => handleExport('xlsx') },
+                { label: 'CSV (.csv)', hint: 'Plain text, opens in any app', onClick: () => handleExport('csv') },
+              ]}
+              note={filtered ? `Only the ${exported.length} event${exported.length === 1 ? '' : 's'} shown` : null}
+            />
             {isAdmin && (
-              <Link
-                to="/admin/venues"
-                className="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg transition"
-              >
-                Manage venues
-              </Link>
+              <MenuButton
+                label="Manage"
+                items={[
+                  { label: 'Venues', hint: 'Buildings, rooms and colors', to: '/admin/venues' },
+                  { label: 'Departments', hint: 'Colleges and offices', to: '/admin/departments' },
+                ]}
+              />
             )}
             {isAdmin && (
               <button
@@ -222,7 +238,7 @@ export default function SchedulePage() {
           <div className="md:hidden space-y-5">
             {filtered && <ShownCount shown={rows.length} total={allRows.length} onClear={clearAll} />}
             {months.map((month) => (
-              <MonthCards key={month.month} month={month} columns={columns} onOpen={openEvent} />
+              <MonthCards key={month.month} month={month} columns={columns} onOpen={openRow} />
             ))}
           </div>
 
@@ -257,7 +273,7 @@ export default function SchedulePage() {
               </thead>
               <tbody>
                 {months.map((month) => (
-                  <MonthRows key={month.month} month={month} columns={columns} onOpen={openEvent} />
+                  <MonthRows key={month.month} month={month} columns={columns} onOpen={openRow} />
                 ))}
                 {rows.length === 0 && (
                   <tr><td colSpan={columns.length} className="p-10 text-center text-sm text-gray-500">No events match.</td></tr>
@@ -312,6 +328,14 @@ function ShownCount({ shown, total, onClear }) {
   )
 }
 
+// A pencil booking is a lighter, dashed version of the event it may become.
+const PENCIL = 'outline outline-1 outline-dashed -outline-offset-2 outline-gray-500'
+
+function rowColor(row) {
+  const color = row.building?.color || OTHER_COLOR
+  return row.status === 'pencil' ? `color-mix(in srgb, ${color} 35%, white)` : color
+}
+
 // What each column shows for an event.
 const CELLS = {
   date: (row) => <Td key="date" className="font-semibold">{formatDateRange(row.event_date, row.end_date, formatDayMonth)}</Td>,
@@ -335,10 +359,10 @@ function MonthRows({ month, columns, onOpen }) {
       {month.rows.map((row) => (
         <tr
           key={row.id}
-          onClick={onOpen && (() => onOpen(row.id))}
-          title={onOpen && 'Open event details'}
-          className={`text-gray-900 ${onOpen ? 'cursor-pointer hover:brightness-95' : ''}`}
-          style={{ backgroundColor: row.building?.color || OTHER_COLOR }}
+          onClick={onOpen && (() => onOpen(row))}
+          title={onOpen && (row.status === 'pencil' ? 'Open Bookings' : 'Open event details')}
+          className={`text-gray-900 ${onOpen ? 'cursor-pointer hover:brightness-95' : ''} ${row.status === 'pencil' ? PENCIL : ''}`}
+          style={{ backgroundColor: rowColor(row) }}
         >
           {columns.map(({ key }) => CELLS[key](row))}
         </tr>
@@ -349,6 +373,8 @@ function MonthRows({ month, columns, onOpen }) {
 
 // Name plus its status badges, the same badges used everywhere else in the app.
 function EventName({ row }) {
+  // What another department booked for stays private.
+  if (!row.name) return <EventBadges event={row} size="sm" />
   return (
     <span className="flex items-start justify-between gap-2">
       <span className="min-w-0">
@@ -379,77 +405,6 @@ function Remarks({ text }) {
   return text ? <span title={text} className="line-clamp-2 break-words">{text}</span> : null
 }
 
-// The Export menu's width in pixels (w-60).
-const MENU_WIDTH = 240
-
-// "Export" with a choice of file: Excel keeps the building colors, CSV is plain
-// text that opens in any app. `shown` is the row count when a filter is in use.
-function ExportMenu({ onExport, shown, disabled }) {
-  const [open, setOpen] = useState(false)
-  const [alignRight, setAlignRight] = useState(false)
-  const menuRef = useRef(null)
-
-  // The menu opens to the right of the button, unless that would run off the screen
-  // (for Officers, Export is the last button on the right).
-  function toggle(e) {
-    const { left } = e.currentTarget.getBoundingClientRect()
-    setAlignRight(left + MENU_WIDTH > window.innerWidth - 8)
-    setOpen((o) => !o)
-  }
-
-  useEffect(() => {
-    if (!open) return
-    const closeOutside = (e) => { if (!menuRef.current?.contains(e.target)) setOpen(false) }
-    const closeOnEscape = (e) => { if (e.key === 'Escape') setOpen(false) }
-    document.addEventListener('mousedown', closeOutside)
-    document.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.removeEventListener('mousedown', closeOutside)
-      document.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [open])
-
-  function choose(format) {
-    setOpen(false)
-    onExport(format)
-  }
-
-  return (
-    <div ref={menuRef} className="relative">
-      <button
-        onClick={toggle}
-        disabled={disabled}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className="inline-flex items-center gap-1.5 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-      >
-        Export
-        <ChevronDownIcon width={14} height={14} className="text-gray-500" />
-      </button>
-      {open && (
-        <div role="menu" className={`absolute ${alignRight ? 'right-0' : 'left-0'} mt-1 w-60 bg-white border border-gray-200 rounded-lg shadow-lg py-1 z-20`}>
-          <ExportOption label="Excel (.xlsx)" hint="With the building colors" onClick={() => choose('xlsx')} />
-          <ExportOption label="CSV (.csv)" hint="Plain text, opens in any app" onClick={() => choose('csv')} />
-          {shown !== null && (
-            <p className="border-t border-gray-100 mt-1 px-3 pt-2 pb-1 text-xs text-gray-500">
-              Only the {shown} event{shown === 1 ? '' : 's'} shown
-            </p>
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
-
-function ExportOption({ label, hint, onClick }) {
-  return (
-    <button role="menuitem" onClick={onClick} className="block w-full text-left px-3 py-2 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none">
-      <span className="block text-sm font-medium text-gray-900">{label}</span>
-      <span className="block text-xs text-gray-500">{hint}</span>
-    </button>
-  )
-}
-
 // Small notes on a building-colored row stay gray-800 so they're readable on every color.
 function Muted({ children }) {
   return <span className="text-gray-800 italic">{children}</span>
@@ -468,10 +423,10 @@ function MonthCards({ month, columns, onOpen }) {
             <button
               key={row.id}
               type="button"
-              onClick={onOpen && (() => onOpen(row.id))}
+              onClick={onOpen && (() => onOpen(row))}
               disabled={!onOpen}
-              className="block w-full text-left rounded-lg border border-black/10 px-3 py-2.5 text-sm text-gray-900"
-              style={{ backgroundColor: row.building?.color || OTHER_COLOR }}
+              className={`block w-full text-left rounded-lg border px-3 py-2.5 text-sm text-gray-900 ${row.status === 'pencil' ? 'border-dashed border-gray-500' : 'border-black/10'}`}
+              style={{ backgroundColor: rowColor(row) }}
             >
               <div className="font-medium"><EventName row={row} /></div>
               <div className="text-xs mt-1 font-semibold">

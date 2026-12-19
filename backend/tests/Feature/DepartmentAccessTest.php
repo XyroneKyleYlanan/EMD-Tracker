@@ -52,7 +52,7 @@ class DepartmentAccessTest extends TestCase
             ['get', '/api/my-tasks'], ['patch', "/api/tasks/{$task->id}/status"], ['get', '/api/analytics'], ['get', '/api/schedule/export'],
             ['get', '/api/users'], ['post', '/api/events'], ['put', "/api/events/{$id}"], ['delete', "/api/events/{$id}"],
             ['post', "/api/events/{$id}/tasks"], ['post', "/api/events/{$id}/documents"], ['post', '/api/venues'], ['post', '/api/departments'],
-            ['get', '/api/dashboard/admin'], ['get', '/api/dashboard/officer'], ['get', '/api/dashboard/staff'], ['get', '/api/event-clashes'],
+            ['get', '/api/dashboard/admin'], ['get', '/api/dashboard/officer'], ['get', '/api/dashboard/staff'],
         ] as [$method, $url]) {
             $this->json($method, $url, ['status' => 'done'])->assertForbidden();
         }

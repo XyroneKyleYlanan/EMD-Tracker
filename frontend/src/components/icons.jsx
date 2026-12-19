@@ -76,6 +76,13 @@ export const ChevronDownIcon = (props) => (
   </svg>
 )
 
+export const InboxIcon = (props) => (
+  <svg {...baseProps} {...props}>
+    <path d="M3 13l3-8h12l3 8v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5z" />
+    <path d="M3 13h5l1.5 3h5L16 13h5" />
+  </svg>
+)
+
 export const ClockIcon = (props) => (
   <svg {...baseProps} {...props}>
     <circle cx="12" cy="12" r="10" />

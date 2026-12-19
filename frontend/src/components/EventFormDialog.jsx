@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
 import ClashWarning from './ClashWarning'
+import DatePicker from './DatePicker'
+import DepartmentSelect from './DepartmentSelect'
 import Select from './Select'
 import TimeInput from './TimeInput'
 import { AlertIcon } from './icons'
+import { addDays } from '../lib/dates'
 import { formatDayMonth, formatTime } from '../lib/format'
+import { NEW_DEPARTMENT, NEW_VENUE, venueChoices } from '../lib/options'
+import { useClashes } from '../lib/useClashes'
 import { useEscapeKey } from '../lib/useEscapeKey'
 
-const NEW_VENUE = '__new'
 const TYPED = '__typed'
 // Remarks are short notes; the server allows the same length.
 const REMARKS_MAX = 255
@@ -19,12 +23,6 @@ const EVENT_TYPES = [
 
 // The fields that decide which venue and time an event holds.
 const SLOT = ['venue_id', 'venue_details', 'event_date', 'end_date', 'event_time', 'end_time']
-
-function dayAfter(isoDate) {
-  const [y, m, d] = isoDate.split('-').map(Number)
-  const next = new Date(y, m - 1, d + 1)
-  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`
-}
 
 function initialForm(event) {
   return {
@@ -53,11 +51,10 @@ function initialForm(event) {
 export default function EventFormDialog({ event, onClose, onSaved }) {
   const [form, setForm] = useState(() => initialForm(event))
   // Most events are one day, so "Until" only shows when it's needed, and
-  // unticking it really clears the end date (date inputs have no clear button).
+  // unticking it really clears the end date.
   const [multiDay, setMultiDay] = useState(() => !!event?.end_date && event.end_date !== event.event_date)
   const [venues, setVenues] = useState([])
   const [buildings, setBuildings] = useState([])
-  const [departments, setDepartments] = useState([])
   const [newVenue, setNewVenue] = useState({ name: '', building_id: '' })
   const [venueError, setVenueError] = useState(null)
   const [errors, setErrors] = useState({})
@@ -70,35 +67,19 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
       setVenues(res.data.venues || [])
       setBuildings(res.data.buildings || [])
     })
-    api.get('/departments').then((res) => setDepartments(res.data.departments || []))
   }, [])
 
   // Double-booking check while the venue, date and time are being chosen.
-  // Only answers for the current inputs count, so an old reply can't show up late.
   const venueChosen = form.venue_id && form.venue_id !== NEW_VENUE
-  const clashQuery = venueChosen && form.event_date && !form.cancelled
-    ? new URLSearchParams(Object.entries({
-        venue_id: form.venue_id,
-        venue_details: form.venue_details.trim(),
-        event_date: form.event_date,
-        end_date: multiDay ? form.end_date : '',
-        event_time: form.event_time,
-        end_time: form.end_time,
-        ignore: event?.id ?? '',
-      }).filter(([, value]) => value !== '')).toString()
-    : null
-  const [clashResult, setClashResult] = useState({ query: null, clashes: [] })
-  useEffect(() => {
-    if (!clashQuery) return
-    let current = true
-    const timer = setTimeout(() => {
-      api.get(`/event-clashes?${clashQuery}`)
-        .then((res) => { if (current) setClashResult({ query: clashQuery, clashes: res.data.clashes || [] }) })
-        .catch(() => {})
-    }, 400)
-    return () => { current = false; clearTimeout(timer) }
-  }, [clashQuery])
-  const clashes = clashResult.query === clashQuery ? clashResult.clashes : []
+  const { clashes } = useClashes(venueChosen && form.event_date && !form.cancelled ? {
+    venue_id: form.venue_id,
+    venue_details: form.venue_details.trim(),
+    event_date: form.event_date,
+    end_date: multiDay ? form.end_date : '',
+    event_time: form.event_time,
+    end_time: form.end_time,
+    ignore: event?.id,
+  } : null)
 
   function update(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -106,7 +87,7 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
 
   function toggleMultiDay(checked) {
     setMultiDay(checked)
-    update('end_date', checked ? form.end_date || (form.event_date ? dayAfter(form.event_date) : '') : '')
+    update('end_date', checked ? form.end_date || (form.event_date ? addDays(form.event_date, 1) : '') : '')
   }
 
   async function addVenue() {
@@ -141,8 +122,13 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
 
   async function handleSubmit(e) {
     e.preventDefault()
-    if (askReschedule && form.rescheduled === null) {
-      setErrors({ rescheduled: ['Choose whether the event was moved or the date was entered wrong.'] })
+    const missing = {
+      ...(!form.event_date && { event_date: ['Choose a date.'] }),
+      ...(multiDay && !form.end_date && { end_date: ['Choose the last day.'] }),
+      ...(askReschedule && form.rescheduled === null && { rescheduled: ['Choose whether the event was moved or the date was entered wrong.'] }),
+    }
+    if (Object.keys(missing).length) {
+      setErrors(missing)
       return
     }
     setErrors({})
@@ -177,17 +163,12 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
     }
   }
 
-  // Venues grouped under their building, like the colors in the schedule.
   const venueOptions = [
     { value: '', label: 'Other / not listed (type it below)' },
-    ...[...buildings, { id: null, name: 'Other venues' }].flatMap((b) =>
-      venues.filter((v) => (v.building_id ?? null) === b.id).map((v) => ({ value: String(v.id), label: v.name, group: b.name }))),
+    ...venueChoices(venues, buildings),
     { value: NEW_VENUE, label: '+ Add a new venue…', group: ' ' },
   ]
   const input = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent'
-  // Safari fills empty date/time boxes with today's date and the current time,
-  // which look like real values. Gray marks them as "not set yet".
-  const dateTime = (value) => `${input} ${value ? 'text-gray-900' : 'text-gray-500'}`
 
   return (
     <div className="fixed inset-0 z-40 flex items-start md:items-center justify-center p-4 md:p-6">
@@ -227,17 +208,12 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
 
           {form.event_type === 'internal' && (
             <Field label="Department" htmlFor="event-department" error={errors.department_id?.[0]} optional>
-              <Select
+              <DepartmentSelect
                 id="event-department"
                 value={form.department_id}
                 onChange={(value) => update('department_id', value)}
-                options={[
-                  { value: '', label: 'None' },
-                  ...departments
-                    .filter((d) => d.is_active || d.id === event?.department_id)
-                    .map((d) => ({ value: String(d.id), label: d.short_name ? `${d.name} (${d.short_name})` : d.name })),
-                  { value: TYPED, label: 'Other / not listed (type it below)' },
-                ]}
+                current={event?.department_id}
+                extra={[{ value: '', label: 'None' }, { value: TYPED, label: 'Other / not listed (type it below)' }]}
               />
             </Field>
           )}
@@ -258,11 +234,11 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
           <div>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Date" htmlFor="event-date" error={errors.event_date?.[0]}>
-                <input id="event-date" type="date" required value={form.event_date} onChange={(e) => update('event_date', e.target.value)} className={dateTime(form.event_date)} />
+                <DatePicker id="event-date" label="Date" value={form.event_date} onChange={(day) => update('event_date', day)} />
               </Field>
               {multiDay && (
                 <Field label="Until" htmlFor="event-until" error={errors.end_date?.[0]}>
-                  <input id="event-until" type="date" required value={form.end_date} min={form.event_date || undefined} onChange={(e) => update('end_date', e.target.value)} className={dateTime(form.end_date)} />
+                  <DatePicker id="event-until" label="Until" value={form.end_date} min={form.event_date} startAt={form.event_date} onChange={(day) => update('end_date', day)} />
                 </Field>
               )}
             </div>
@@ -363,7 +339,7 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
               type="text"
               value={form.venue_details}
               onChange={(e) => update('venue_details', e.target.value)}
-              placeholder={form.venue_id ? 'e.g. 504–507, 2nd floor lobby' : 'e.g. School corridors'}
+              placeholder={form.venue_id ? 'e.g. 504–507, 2nd floor lobby' : 'e.g. Main gate'}
               className={input}
             />
           </Field>
@@ -443,7 +419,7 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
           <button
             type="submit"
             form="event-form"
-            disabled={submitting || blocked || form.venue_id === NEW_VENUE}
+            disabled={submitting || blocked || form.venue_id === NEW_VENUE || (!typesDepartment && form.department_id === NEW_DEPARTMENT)}
             className="text-sm bg-neu-green hover:bg-neu-green-dark text-white px-4 py-2 rounded-lg font-medium transition disabled:opacity-60"
           >
             {submitting ? 'Saving...' : event ? 'Save changes' : 'Add event'}

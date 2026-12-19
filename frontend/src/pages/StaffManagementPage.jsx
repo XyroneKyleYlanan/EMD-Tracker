@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import api from '../lib/api'
 import { useAuth } from '../contexts/auth'
 import { useConfirm } from '../contexts/confirm'
@@ -111,20 +110,12 @@ export default function StaffManagementPage() {
                 : `${counts.deactivated ? `${counts.active} active` : `${counts.total} total`} · ${counts.admin} admin${counts.admin === 1 ? '' : 's'} · ${counts.officer} officer${counts.officer === 1 ? '' : 's'} · ${counts.staff} staff${counts.department ? ` · ${counts.department} department${counts.department === 1 ? '' : 's'}` : ''}${counts.deactivated ? ` · ${counts.deactivated} deactivated` : ''}`}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to="/admin/departments"
-            className="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg transition"
-          >
-            Manage departments
-          </Link>
-          <button
-            onClick={handleNew}
-            className="bg-neu-green hover:bg-neu-green-dark text-white text-sm font-medium px-4 py-2 rounded-lg transition flex-shrink-0"
-          >
-            + Add account
-          </button>
-        </div>
+        <button
+          onClick={handleNew}
+          className="bg-neu-green hover:bg-neu-green-dark text-white text-sm font-medium px-4 py-2 rounded-lg transition flex-shrink-0"
+        >
+          + Add account
+        </button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">

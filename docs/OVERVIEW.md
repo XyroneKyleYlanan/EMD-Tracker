@@ -100,7 +100,8 @@ settings (id, key, value) ◀── seeded with school year config (unused but h
 ```
 
 **Design rationale:**
-- `users` has 3 roles (admin/officer/staff) via an enum column — simple and clear
+- `users` has 4 roles (admin/officer/staff/department) via an enum column. A department account belongs to one row of `departments`
+- `bookings` holds what departments ask for. An approved one becomes a normal event and links to it, so events, analytics and exports never see unapproved ones
 - An event's People is everyone with a task on it, so no separate staff list is stored (the old `event_staff` table was removed in Capstone 2)
 - `tasks` has `assigned_to` directly (one owner per task — clear accountability in a small office); anyone can own a task, whatever their role
 - `documents` are linked to events with `cascadeOnDelete` so deleting an event cleans up its docs
@@ -141,10 +142,11 @@ The Event model's `readiness` accessor delegates to this service. Called automat
 | Role | Can do | Cannot do |
 |---|---|---|
 | **Administrator** | Everything: manage user accounts, event details (date, time, venue), venues, tasks, documents, analytics, reports, Excel export | (nothing restricted) |
-| **Officer** | Event preparation: add, edit and assign tasks; upload and delete documents; view analytics; export the Schedule to Excel | Edit event details or delete events; manage user accounts or venues |
+| **Officer** | Answer bookings; event preparation: add, edit and assign tasks; upload and delete documents; view analytics; export the Schedule to Excel | Edit event details or delete events; manage user accounts or venues |
 | **Staff** | See every event and the Schedule; update the status of their own tasks; download reports and documents; change own password | Create or edit events or tasks, assign tasks, view analytics, manage users |
+| **Department** | Book venues, join a waitlist, change or cancel its own bookings; see a short version of the Schedule | Open the EMD's events, tasks, files, reports or analytics; see what another department booked for |
 
-Everyone, whatever their role, can be given tasks and has a **My tasks** page: the EMD is a small office where everyone handles events.
+Everyone in the EMD, whatever their role, can be given tasks and has a **My tasks** page: the EMD is a small office where everyone handles events.
 
 Role enforcement happens in **two places**:
 - **Backend:** middleware on routes (`role:admin,officer`)
@@ -169,7 +171,9 @@ Every event moves through one lifecycle, shown with the same badges on every pag
 - **Cancelled** is set by an administrator in the edit form and can be undone. A cancelled event stays on the schedule, struck through; its tasks are put on hold.
 - **Rescheduled** is a mark, not a status: when the start date or time changes, the form asks whether the event was moved or the date was entered wrong. A moved event remembers where it was first scheduled ("Rescheduled from Fri, Oct 3") and still becomes ongoing and completed like any other event.
 
-**Double-booking warning:** two bookings clash when they're at the same venue and room (or one takes the whole venue), on overlapping days, at overlapping times (no time means all day). The event form warns while the date, time and venue are being chosen, the event panel shows it, and the Schedule marks upcoming clashes "Overlap" (searchable). It's a warning, never a block, because some overlaps are on purpose, like a rehearsal right before its event. Cancelled events don't count. Key file: `VenueClashes.php`.
+**No double bookings:** two bookings clash when they're at the same venue and room (or one takes the whole venue), on overlapping days, at overlapping times (no time means all day). The form says a slot is taken while it's being chosen, and the server refuses to save one. The check and the save happen while the venue is locked, so two people saving at the same moment can't both get it. Cancelled events don't count; older overlaps stay marked "Overlap" until someone moves one. Key files: `VenueClashes.php` (the rule) and `VenueSlots.php` (refusing it).
+
+**Online booking:** a department's booking is penciled in and holds its slot until an Admin or Officer answers. If the slot is taken, the department can join a waitlist. Whenever a slot is freed, the first in line whose hours fit gets it, in the same step, and the EMD still approves it. Key file: `Bookings.php`.
 
 Only upcoming, completed and cancelled are stored; "ongoing" is worked out from the date and time, so it can never be out of date. Every event is also **Internal** (an NEU event) or **External** (an outside organizer), shown in its own column on the Schedule. Key files: `Event.php`, `EventController.php`, `EventBadges.jsx`, `EventFormDialog.jsx`.
 
@@ -249,6 +253,8 @@ All accounts use password: **`password123`**
 | Staff | `liza.staff@emd.test` |
 | Staff | `ben.staff@emd.test` |
 | Staff | `carla.staff@emd.test` |
+| Department (CAS) | `cas@emd.test` |
+| Department (CED) | `ced@emd.test` |
 
 ---
 

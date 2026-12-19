@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Department;
 use App\Models\Event;
 use App\Models\Venue;
+use App\Services\Bookings;
 use App\Services\VenueClashes;
 use App\Services\VenueSlots;
 use Illuminate\Http\JsonResponse;
@@ -41,12 +42,17 @@ class EventController extends Controller
             'creator:id,name',
             'documents.uploader:id,name',
             'venue.building',
+            'booking.user:id,name',
         ]);
+        $event->booked_by = $event->booking?->user?->name;
+        $event->unsetRelation('booking');
 
         // Other bookings at the same venue and time, while it's still to come.
         $event->clashes = $event->status === 'upcoming'
             ? VenueClashes::for($event)->map(fn (Event $other) => VenueClashes::summary($other))
             : [];
+        // Departments that get the slot, in this order, if it's freed.
+        $event->waitlist = $event->status === 'upcoming' ? Bookings::waitingFor($event) : [];
 
         return response()->json(['event' => $event->append('readiness_reason')]);
     }
@@ -65,13 +71,14 @@ class EventController extends Controller
             'event_time' => ['nullable', 'date_format:H:i'],
             'end_time' => ['nullable', 'date_format:H:i'],
             'ignore' => ['nullable', 'integer'],
+            'ignore_booking' => ['nullable', 'integer'],
         ]);
 
-        $event = new Event(collect($data)->except('ignore')->all());
+        $event = new Event(collect($data)->except(['ignore', 'ignore_booking'])->all());
         $event->status = 'upcoming';
 
         return response()->json([
-            'clashes' => VenueSlots::conflicts($event, $data['ignore'] ?? null)->map(fn (Event $other) => VenueClashes::summary($other)),
+            'clashes' => VenueSlots::conflicts($event, $data['ignore'] ?? null, $data['ignore_booking'] ?? null)->map(fn (Event $other) => VenueClashes::summary($other)),
         ]);
     }
 
@@ -99,20 +106,8 @@ class EventController extends Controller
         $data = $this->validateDetails($request, $event);
 
         $slot = VenueSlots::of($event);
-        $from = [$event->event_date->toDateString(), self::time($event->event_time)];
         $event->fill(collect($data)->except(['cancelled', 'rescheduled'])->all());
-        $to = [$event->event_date->toDateString(), self::time($event->event_time)];
-
-        // A reschedule (rather than a correction) keeps where the event was
-        // first scheduled. Moving it back there means it's no longer rescheduled.
-        if ($to !== $from && $request->boolean('rescheduled') && ! $event->original_date) {
-            $event->original_date = $from[0];
-            $event->original_time = $from[1] ? "{$from[1]}:00" : null;
-        }
-        if ($event->original_date && $to === [$event->original_date->toDateString(), self::time($event->original_time)]) {
-            $event->original_date = null;
-            $event->original_time = null;
-        }
+        $event->keepFirstDate($request->boolean('rescheduled'));
 
         // Status follows the date and time, so moving a past event into the
         // future reopens it and moving one into the past closes it. A cancelled
@@ -121,11 +116,19 @@ class EventController extends Controller
         $event->status = $cancelled ? 'cancelled' : Event::statusForDate($event->event_date, $event->end_date, $event->end_time);
 
         // Only a new slot is checked, so an older event that already overlaps can still be edited.
-        VenueSlots::reserve($event->venue_id, function () use ($event, $slot) {
-            if (VenueSlots::of($event) !== $slot) {
+        $oldVenue = $event->getOriginal('venue_id');
+        VenueSlots::reserve(Bookings::venuesOf($event), function () use ($event, $slot, $oldVenue) {
+            $moved = VenueSlots::of($event) !== $slot;
+            if ($moved) {
                 VenueSlots::refuseIfTaken($event);
             }
             $event->save();
+
+            // A department's booking follows its event, and a freed slot goes to the waitlist.
+            Bookings::follow($event, $moved);
+            if ($moved) {
+                Bookings::advance($oldVenue);
+            }
         });
 
         return response()->json(['event' => $this->withSummary($event)]);
@@ -134,7 +137,11 @@ class EventController extends Controller
     public function destroy(Event $event): JsonResponse
     {
         $files = $event->documents()->pluck('file_path')->all();
-        $event->delete();
+        VenueSlots::reserve(Bookings::venuesOf($event), function () use ($event) {
+            Bookings::follow($event, deleted: true);
+            $event->delete();
+            Bookings::advance($event->venue_id);
+        });
 
         // The database removes the event's documents; their files go with them.
         Storage::disk('local')->delete($files);
@@ -205,12 +212,6 @@ class EventController extends Controller
                 'venue_details' => "{$venue} is on the venue list. Choose it there, so double bookings are caught.",
             ]);
         }
-    }
-
-    // "09:00" and "09:00:00" are the same time.
-    private static function time(?string $time): ?string
-    {
-        return $time ? substr($time, 0, 5) : null;
     }
 
     private function withSummary(Event $event): Event

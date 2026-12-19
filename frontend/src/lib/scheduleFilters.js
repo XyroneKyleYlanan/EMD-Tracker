@@ -12,6 +12,7 @@ const TIMES = {
 
 // The same names as the badges in the Event column.
 const STATUSES = {
+  pencil: 'Pencil booked',
   upcoming: 'Upcoming',
   ongoing: 'Ongoing',
   completed: 'Completed',

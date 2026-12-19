@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 class Event extends Model
@@ -63,6 +64,34 @@ class Event extends Model
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::class);
+    }
+
+    /**
+     * Call after filling in a new date or time, before saving. A reschedule
+     * (rather than a correction) keeps where the event was first scheduled.
+     * Moving it back there means it's no longer rescheduled.
+     */
+    public function keepFirstDate(bool $rescheduled = true): void
+    {
+        // "09:00" and "09:00:00" are the same time.
+        $start = fn ($date, ?string $time) => [$date?->toDateString(), $time ? substr($time, 0, 5) : null];
+        $from = $start($this->getOriginal('event_date'), $this->getOriginal('event_time'));
+        $to = $start($this->event_date, $this->event_time);
+
+        if ($to !== $from && $rescheduled && ! $this->original_date) {
+            $this->original_date = $from[0];
+            $this->original_time = $from[1] ? "{$from[1]}:00" : null;
+        }
+        if ($this->original_date && $to === $start($this->original_date, $this->original_time)) {
+            $this->original_date = null;
+            $this->original_time = null;
+        }
+    }
+
+    // The booking a department sent for it, if that's how it got here.
+    public function booking(): HasOne
+    {
+        return $this->hasOne(Booking::class);
     }
 
     public function documents(): HasMany

@@ -3,6 +3,7 @@ import api from '../lib/api'
 import { formatDateCompact } from '../lib/format'
 import { ROLE_LABELS } from '../lib/roles'
 import { useEscapeKey } from '../lib/useEscapeKey'
+import DatePicker from './DatePicker'
 import Select from './Select'
 
 const PRIORITIES = [
@@ -63,6 +64,10 @@ export default function TaskFormDialog({ open, eventId, eventLastDay, task, onCl
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (!form.due_date) {
+      setErrors({ due_date: ['Choose a due date.'] })
+      return
+    }
     setErrors({})
     setSubmitting(true)
     try {
@@ -117,14 +122,7 @@ export default function TaskFormDialog({ open, eventId, eventLastDay, task, onCl
           </Field>
 
           <Field label="Due date" htmlFor="task-due" error={errors.due_date?.[0]}>
-            <input
-              id="task-due"
-              type="date"
-              required
-              value={form.due_date}
-              onChange={(e) => update('due_date', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent"
-            />
+            <DatePicker id="task-due" label="Due date" value={form.due_date} onChange={(day) => update('due_date', day)} />
             {/* Allowed (some work comes after an event), but often a typo. */}
             {eventLastDay && form.due_date > eventLastDay && (
               <div className="text-xs text-amber-700 mt-1">

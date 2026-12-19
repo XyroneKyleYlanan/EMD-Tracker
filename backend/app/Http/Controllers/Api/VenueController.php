@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\Building;
 use App\Models\Event;
 use App\Models\Venue;
@@ -60,9 +61,9 @@ class VenueController extends Controller
      */
     public function destroy(Venue $venue): JsonResponse
     {
-        if ($venue->events()->exists()) {
+        if ($venue->events()->exists() || Booking::where('venue_id', $venue->id)->exists()) {
             return response()->json([
-                'message' => 'This venue is used by events. Merge it into another venue instead.',
+                'message' => 'This venue is used by events or bookings. Merge it into another venue instead.',
             ], 422);
         }
 
@@ -84,7 +85,8 @@ class VenueController extends Controller
         ]);
 
         $moved = VenueSlots::reserve($data['into_id'], function () use ($venue, $data) {
-            foreach ($venue->events()->where('status', 'upcoming')->get() as $event) {
+            $pencil = Booking::with(['department', 'venue'])->status('pencil')->where('venue_id', $venue->id)->get()->map->asEvent();
+            foreach ($venue->events()->where('status', 'upcoming')->get()->concat($pencil) as $event) {
                 $event->venue_id = $data['into_id'];
                 if ($taken = VenueSlots::conflicts($event)->first()) {
                     abort(422, "Merging would double-book {$taken->venue->name}: {$event->name} and {$taken->name} are at the same time. Move one of them first.");
@@ -92,6 +94,7 @@ class VenueController extends Controller
             }
 
             $moved = Event::where('venue_id', $venue->id)->update(['venue_id' => $data['into_id']]);
+            Booking::where('venue_id', $venue->id)->update(['venue_id' => $data['into_id']]);
             $venue->delete();
 
             return $moved;

@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import api from '../lib/api'
+import { NEW_DEPARTMENT } from '../lib/options'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { useAuth } from '../contexts/auth'
 import { useToast } from '../contexts/toast'
+import DepartmentSelect from './DepartmentSelect'
 import PasswordInput from './PasswordInput'
 import Select from './Select'
 
@@ -39,11 +41,6 @@ export default function UserFormDialog({ open, user, onClose, onSaved }) {
     : EMPTY)
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
-
-  const [departments, setDepartments] = useState([])
-  useEffect(() => {
-    api.get('/departments').then((res) => setDepartments(res.data.departments)).catch(() => {})
-  }, [])
 
   useEscapeKey(onClose, open)
 
@@ -152,15 +149,7 @@ export default function UserFormDialog({ open, user, onClose, onSaved }) {
 
           {form.role === 'department' && (
             <Field label="Department" htmlFor="user-department" error={errors.department_id?.[0]}>
-              <Select
-                id="user-department"
-                value={form.department_id}
-                onChange={(value) => update('department_id', value)}
-                placeholder="Choose a department…"
-                options={departments
-                  .filter((d) => d.is_active || d.id === user?.department?.id)
-                  .map((d) => ({ value: String(d.id), label: d.name }))}
-              />
+              <DepartmentSelect id="user-department" value={form.department_id} onChange={(value) => update('department_id', value)} current={user?.department?.id} />
             </Field>
           )}
 
@@ -203,7 +192,7 @@ export default function UserFormDialog({ open, user, onClose, onSaved }) {
           <button
             type="submit"
             onClick={handleSubmit}
-            disabled={submitting}
+            disabled={submitting || (form.role === 'department' && form.department_id === NEW_DEPARTMENT)}
             className="text-sm bg-neu-green hover:bg-neu-green-dark text-white px-4 py-2 rounded-lg font-medium transition disabled:opacity-60"
           >
             {submitting ? 'Saving...' : user ? 'Save changes' : 'Add account'}

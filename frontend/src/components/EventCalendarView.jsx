@@ -2,6 +2,7 @@ import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import { READINESS_HEX } from '../lib/readiness'
+import { addDays } from '../lib/dates'
 import { formatTimeRange } from '../lib/format'
 
 const READINESS_LABEL = {
@@ -13,20 +14,14 @@ const READINESS_LABEL = {
   cancelled: 'Cancelled',
 }
 
-// FullCalendar treats an all-day event's end as exclusive, so a multi-day
-// event ending Oct 28 needs end = Oct 29 to cover the 28th.
-function dayAfter(isoDate) {
-  const [y, m, d] = isoDate.split('-').map(Number)
-  const next = new Date(y, m - 1, d + 1)
-  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`
-}
-
 export default function EventCalendarView({ events, onSelect }) {
   const calendarEvents = events.map((event) => ({
     id: String(event.id),
     title: event.name,
     start: event.event_date,
-    end: event.end_date && event.end_date !== event.event_date ? dayAfter(event.end_date) : undefined,
+    // FullCalendar treats an all-day event's end as exclusive, so a multi-day
+    // event ending Oct 28 needs end = Oct 29 to cover the 28th.
+    end: event.end_date && event.end_date !== event.event_date ? addDays(event.end_date, 1) : undefined,
     allDay: true,
     backgroundColor: READINESS_HEX[event.readiness] || READINESS_HEX.yellow,
     borderColor: READINESS_HEX[event.readiness] || READINESS_HEX.yellow,

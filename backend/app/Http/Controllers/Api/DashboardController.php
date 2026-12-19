@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\Event;
 use App\Models\Task;
 use App\Services\Backup;
@@ -87,6 +88,18 @@ class DashboardController extends Controller
 
         return [
             'today' => $today->toDateString(),
+            // Oldest first: they've waited the longest.
+            'waitingBookings' => Booking::with(['department', 'venue'])->status('pencil')->orderBy('id')->get()->map(fn (Booking $b) => [
+                'id' => $b->id,
+                'name' => $b->name,
+                'department' => $b->department->label(),
+                'event_date' => $b->event_date->toDateString(),
+                'end_date' => $b->end_date?->toDateString(),
+                'event_time' => $b->event_time,
+                'end_time' => $b->end_time,
+                'location' => $b->location,
+                'is_change' => (bool) $b->changes_event_id,
+            ]),
             // Admins and officers get tasks too in a small office.
             'myOpenTasks' => $this->tasksOf($request->user()->id)->where('status', '!=', 'done')->values(),
             'stats' => [

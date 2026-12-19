@@ -3,16 +3,15 @@ import { useEscapeKey } from './useEscapeKey'
 
 const GAP = 4
 const EDGE = 8
-// Opens upward when there's less room than this below and more above.
-const ROOM = 240
 
 /**
  * Opens a panel right under a button (or above it near the bottom of the
  * screen). It's placed on the page itself, so tables and windows can't cut it
  * off. It closes with Escape, or when the page moves. With `modal`, the panel
- * brings its own cover that catches clicks outside.
+ * brings its own cover that catches clicks outside. It opens upward when there's
+ * less than `room` below and more above.
  */
-export function useDropdown({ minWidth = 0, modal = false } = {}) {
+export function useDropdown({ minWidth = 0, room = 240, modal = false } = {}) {
   const [place, setPlace] = useState(null)
   const buttonRef = useRef(null)
   const panelRef = useRef(null)
@@ -31,7 +30,7 @@ export function useDropdown({ minWidth = 0, modal = false } = {}) {
     setPlace({
       left: Math.max(EDGE, Math.min(box.left, window.innerWidth - width - EDGE)),
       width,
-      ...(below < ROOM && above > below
+      ...(below < room && above > below
         ? { bottom: window.innerHeight - box.top + GAP, maxHeight: above }
         : { top: box.bottom + GAP, maxHeight: below }),
     })

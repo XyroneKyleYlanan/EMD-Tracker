@@ -1,6 +1,6 @@
 # Online booking: design
 
-Date: December 19, 2026. Status: **draft, waiting for approval**. Nothing here is built yet.
+Date: December 19, 2026. Status: **approved and built**.
 
 ## Why
 

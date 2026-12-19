@@ -3,7 +3,7 @@ import { useEscapeKey } from '../lib/useEscapeKey'
 export const inputClass = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent'
 
 // A small window with a form: a title, its fields, then Cancel and the main button.
-export default function Dialog({ title, onClose, onSubmit, submitLabel, submitDisabled, error, children }) {
+export default function Dialog({ title, onClose, onSubmit, submitLabel, submitDisabled, dismiss = 'Cancel', error, children }) {
   useEscapeKey(onClose)
 
   return (
@@ -18,7 +18,7 @@ export default function Dialog({ title, onClose, onSubmit, submitLabel, submitDi
           {error && <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-sm text-rose-800">{error}</div>}
         </div>
         <footer className="px-6 py-3 border-t border-gray-200 flex items-center justify-end gap-2">
-          <button type="button" onClick={onClose} className="text-sm text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg transition">Cancel</button>
+          <button type="button" onClick={onClose} className="text-sm text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg transition">{dismiss}</button>
           <button type="submit" disabled={submitDisabled} className="text-sm bg-neu-green hover:bg-neu-green-dark text-white px-4 py-2 rounded-lg font-medium transition disabled:opacity-50">
             {submitLabel}
           </button>

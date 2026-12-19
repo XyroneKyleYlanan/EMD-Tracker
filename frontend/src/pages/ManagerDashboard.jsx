@@ -11,9 +11,12 @@ import EventDetailDrawer from '../components/EventDetailDrawer'
 import EventFormDialog from '../components/EventFormDialog'
 import LoadError from '../components/LoadError'
 import TaskRow from '../components/TaskRow'
+import { slotText } from '../lib/bookings'
+import { addDays } from '../lib/dates'
 import { formatDateRange, formatDateTime, formatDayMonth, formatRescheduledFrom, formatTimeRange } from '../lib/format'
 
 const WEEK_ROWS = 10
+const BOOKING_ROWS = 5
 const NO_BUILDING_COLOR = '#E5E7EB'
 
 // Home for admins and officers: what needs attention, and what's on this week.
@@ -81,7 +84,23 @@ export default function ManagerDashboard() {
         </div>
       ) : (
         <>
-          {/* Needs attention is the reason to open Home, so it gets the most room. */}
+          {/* Departments are waiting for an answer, so this comes first. */}
+          {data.waitingBookings.length > 0 && (
+            <Panel className="mt-8" title={`Bookings to approve (${data.waitingBookings.length})`} link={{ to: `/${user.role}/bookings`, label: 'Open bookings' }}>
+              <ul className="divide-y divide-gray-100">
+                {data.waitingBookings.slice(0, BOOKING_ROWS).map((b) => (
+                  <li key={b.id}>
+                    <Link to={`/${user.role}/bookings`} className="block px-4 py-3 hover:bg-gray-50">
+                      <div className="text-sm font-medium text-gray-900 truncate">{b.name} <span className="font-normal text-gray-500">· {b.department}</span></div>
+                      <div className="text-xs text-gray-500 mt-0.5 truncate">{b.is_change && 'Move to '}{slotText(b)}</div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
+
+          {/* Needs attention is the main reason to open Home, so it gets the most room. */}
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
             <Panel className="lg:col-span-3" title="Needs attention" link={{ to: `/${user.role}/events`, label: 'All events' }}>
               {data.needsAttention.length === 0 ? (
@@ -205,7 +224,7 @@ function HomeSummary({ stats }) {
 // Grouped by day; an event that started earlier and is still running shows under Today.
 // "Today" comes from the server (Manila time), not the viewer's device.
 function WeekList({ events, today, onOpen, scheduleLink }) {
-  const tomorrow = dayAfter(today)
+  const tomorrow = addDays(today, 1)
   const shown = events.slice(0, WEEK_ROWS)
   const days = []
   for (const e of shown) {
@@ -271,12 +290,6 @@ function BackupNote({ backup }) {
           : 'No backup yet. One is made automatically each day the app is used.'}
     </p>
   )
-}
-
-function dayAfter(isoDate) {
-  const [y, m, d] = isoDate.split('-').map(Number)
-  const next = new Date(y, m - 1, d + 1)
-  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-${String(next.getDate()).padStart(2, '0')}`
 }
 
 function Panel({ title, link, className = '', children }) {

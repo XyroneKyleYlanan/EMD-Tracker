@@ -2,14 +2,17 @@ import ReadinessBadge from './ReadinessBadge'
 import { formatRescheduledFrom } from '../lib/format'
 
 /**
- * The one rule for an event's badges, used on every page:
+ * The one rule for an event's badges, used on every page: Pencil booked while
+ * the EMD hasn't answered;
  * Cancelled or Completed; otherwise Ongoing while it runs, plus its readiness
  * if the office prepares it. The Schedule page leaves out "Scheduled" (every row
  * there is a booking) and "Completed" (the date already says so).
  */
 export default function EventBadges({ event, size = 'md', showScheduled = true, showCompleted = true }) {
   const badges = []
-  if (event.status === 'cancelled' || event.status === 'completed') {
+  if (event.status === 'pencil') {
+    badges.push('pencil')
+  } else if (event.status === 'cancelled' || event.status === 'completed') {
     if (event.status === 'cancelled' || showCompleted) badges.push(event.status)
   } else {
     if (event.ongoing) badges.push('ongoing')

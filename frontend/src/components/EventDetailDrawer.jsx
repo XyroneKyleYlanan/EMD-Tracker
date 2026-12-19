@@ -244,8 +244,9 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
                   {event.department && <Row icon={null} label={`${event.event_type === 'external' ? 'Organizer' : 'Department'}: ${event.department}`} />}
                   {event.control_number && <Row icon={null} label={`Control #: ${event.control_number}`} />}
                   {event.remarks && <Row icon={null} label={`Remarks: ${event.remarks}`} />}
+                  {event.booked_by && <Row icon={null} label={`Booked online by ${event.booked_by}`} muted />}
                   {event.creator && (
-                    <Row icon={null} label={`Created by ${event.creator.name}`} muted />
+                    <Row icon={null} label={`${event.booked_by ? 'Approved' : 'Created'} by ${event.creator.name}`} muted />
                   )}
                 </dl>
 
@@ -254,6 +255,17 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
                   intro={(n) => `Overlaps with ${n === 1 ? 'another booking' : `${n} other bookings`} at the same venue:`}
                   className="-mt-2 mb-6"
                 />
+
+                {event.waitlist?.length > 0 && (
+                  <Section title={`Waitlist (${event.waitlist.length})`}>
+                    <ol className="space-y-1 text-sm text-gray-700">
+                      {event.waitlist.map((waiting, i) => (
+                        <li key={waiting.id}>{i + 1}. {waiting.department} <span className="text-gray-500">· {waiting.name}</span></li>
+                      ))}
+                    </ol>
+                    <div className="text-xs text-gray-500 mt-2">If this event is cancelled or moved, the first in line gets the slot.</div>
+                  </Section>
+                )}
 
                 <Section title={`People (${people.length})`}>
                   {people.length > 0 ? (
