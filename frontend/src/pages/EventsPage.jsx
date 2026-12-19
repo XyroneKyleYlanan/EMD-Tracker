@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import api from '../lib/api'
 import { useAuth } from '../contexts/auth'
 import { useConfirm } from '../contexts/confirm'
@@ -9,6 +9,7 @@ import EventDetailDrawer from '../components/EventDetailDrawer'
 import EventFormDialog from '../components/EventFormDialog'
 import LoadError from '../components/LoadError'
 import { deleteEventQuestion } from '../lib/bookings'
+import { toIso, today } from '../lib/dates'
 import Tabs from '../components/Tabs'
 import { CalendarIcon, ChecklistIcon } from '../components/icons'
 
@@ -30,7 +31,8 @@ export default function EventsPage() {
   const canDelete = user.role === 'admin'
   const canFilter = user.role === 'admin' || user.role === 'officer'
 
-  const [events, setEvents] = useState([])
+  const [events, setEvents] = useState(null)
+  const [month, setMonth] = useState(() => today().slice(0, 7))
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
   const [view, setView] = useState(() =>
@@ -52,12 +54,16 @@ export default function EventsPage() {
     return () => mq.removeEventListener('change', handler)
   }, [])
 
+  // Only the latest request may update the page, so switching quickly can't show the wrong events.
+  const latestRequest = useRef(0)
   function loadEvents() {
     const params = !canFilter ? { mine: 1 } : preparedOnly ? { prepared: 1 } : {}
+    const request = ++latestRequest.current
+    const current = (update) => (value) => { if (request === latestRequest.current) update(value) }
     api.get('/events', { params })
-      .then((res) => { setEvents(res.data.events || []); setLoadError(null) })
-      .catch(setLoadError)
-      .finally(() => setLoading(false))
+      .then(current((res) => { setEvents(res.data.events || []); setLoadError(null) }))
+      .catch(current(setLoadError))
+      .finally(current(() => setLoading(false)))
   }
 
   function fetchEvents() {
@@ -138,17 +144,20 @@ export default function EventsPage() {
         {canFilter && <Tabs label="Show" tabs={SHOWN} value={preparedOnly} onChange={choosePrepared} />}
       </div>
 
-      {loading ? (
+      {loading && !events ? (
         <div className="bg-white rounded-xl border border-gray-200 p-10 animate-pulse">
           <div className="h-6 bg-gray-200 rounded-md w-1/4 mb-4"></div>
           <div className="h-64 bg-gray-100 rounded-md"></div>
         </div>
       ) : loadError ? (
         <LoadError error={loadError} onRetry={fetchEvents} />
-      ) : view === 'calendar' ? (
-        <EventCalendarView events={events} onSelect={handleSelect} />
       ) : (
-        <EventListView events={events} onSelect={handleSelect} />
+        // While loading again, what's there stays in place, only dimmed.
+        <div className={loading ? 'opacity-60' : ''}>
+          {view === 'calendar'
+            ? <EventCalendarView events={events} month={month} onMonth={(date) => setMonth(toIso(date).slice(0, 7))} onSelect={handleSelect} />
+            : <EventListView events={events} onSelect={handleSelect} />}
+        </div>
       )}
 
       {/* key gives each event a fresh drawer, so the previous event never flashes */}

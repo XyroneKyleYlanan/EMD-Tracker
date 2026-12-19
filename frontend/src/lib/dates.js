@@ -1,5 +1,5 @@
 // Calendar days as "2027-01-20" and months as "2027-01", always in local time.
-const toIso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+export const toIso = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 export function parseDate(iso) {
   const [y, m, d] = iso.split('-').map(Number)

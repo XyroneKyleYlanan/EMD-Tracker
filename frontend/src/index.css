@@ -63,16 +63,59 @@
 }
 
 .fc-emd .fc-event {
-  border-radius: 6px !important;
+  background: none !important;
   border: none !important;
   padding: 0 !important;
-  margin: 1px 4px !important;
-  transition: transform 0.1s, box-shadow 0.1s;
+  margin: 2px 4px !important;
+  border-radius: 6px !important;
+  box-shadow: none !important;
 }
 
 .fc-emd .fc-event:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  filter: brightness(0.96);
+}
+
+/* The three parts of the toolbar are equally wide, so the month is in the middle. */
+.fc-emd .fc-toolbar-chunk {
+  flex: 1 1 0;
+}
+
+.fc-emd .fc-toolbar-chunk:nth-child(2) {
+  text-align: center;
+}
+
+/* "+2 more", and the list it opens, like the app's other menus. */
+.fc-emd .fc-daygrid-more-link {
+  margin: 0 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #4b5563;
+  border-radius: 6px;
+}
+
+.fc-emd .fc-popover {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  overflow: hidden;
+}
+
+.fc-emd .fc-popover-header {
+  background: white;
+  padding: 10px 12px 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.fc-emd .fc-popover-body {
+  padding: 4px 8px 10px !important;
+  max-width: 280px;
+}
+
+.fc-emd .fc-popover .fc-name {
+  white-space: normal;
 }
 
 .fc-emd .fc-daygrid-day-number {

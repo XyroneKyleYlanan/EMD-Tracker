@@ -1,20 +1,22 @@
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
-import { READINESS_HEX } from '../lib/readiness'
 import { addDays } from '../lib/dates'
 import { formatTimeRange } from '../lib/format'
+import { BADGES, READINESS_HEX } from '../lib/readiness'
 
-const READINESS_LABEL = {
-  green: 'On Track',
-  yellow: 'At Risk',
-  red: 'Critical',
-  completed: 'Completed',
-  scheduled: 'Scheduled',
-  cancelled: 'Cancelled',
-}
+const LEGEND = ['green', 'yellow', 'red', 'scheduled', 'completed', 'cancelled']
+// Days with more events than this keep each name on one line.
+const ROOMY = 2
 
-export default function EventCalendarView({ events, onSelect }) {
+/**
+ * A month of events, colored by readiness. The page keeps the month, so it's
+ * still there after the events are loaded again.
+ */
+export default function EventCalendarView({ events, month, onMonth, onSelect }) {
+  const perDay = {}
+  for (const { event_date } of events) perDay[event_date] = (perDay[event_date] || 0) + 1
+
   const calendarEvents = events.map((event) => ({
     id: String(event.id),
     title: event.name,
@@ -23,8 +25,6 @@ export default function EventCalendarView({ events, onSelect }) {
     // event ending Oct 28 needs end = Oct 29 to cover the 28th.
     end: event.end_date && event.end_date !== event.event_date ? addDays(event.end_date, 1) : undefined,
     allDay: true,
-    backgroundColor: READINESS_HEX[event.readiness] || READINESS_HEX.yellow,
-    borderColor: READINESS_HEX[event.readiness] || READINESS_HEX.yellow,
     extendedProps: { event },
   }))
 
@@ -33,6 +33,8 @@ export default function EventCalendarView({ events, onSelect }) {
       <FullCalendar
         plugins={[dayGridPlugin, interactionPlugin]}
         initialView="dayGridMonth"
+        initialDate={`${month}-01`}
+        datesSet={({ view }) => onMonth(view.currentStart)}
         events={calendarEvents}
         eventClick={(info) => onSelect(info.event.extendedProps.event)}
         height="auto"
@@ -41,22 +43,30 @@ export default function EventCalendarView({ events, onSelect }) {
           center: 'title',
           right: '',
         }}
+        fixedWeekCount={false}
         dayMaxEvents={3}
+        dayPopoverFormat={{ weekday: 'long', month: 'long', day: 'numeric' }}
         eventDisplay="block"
         contentHeight={620}
         eventContent={(arg) => {
           const ev = arg.event.extendedProps.event
-          const tooltip = `${ev.name}\n${formatTimeRange(ev.event_time, ev.end_time) || 'Time TBA'} · ${ev.location || 'Venue TBA'}\n${[ev.ongoing && 'Ongoing', READINESS_LABEL[ev.readiness]].filter(Boolean).join(' · ')}`
+          const badge = BADGES[ev.readiness] || BADGES.yellow
+          const tooltip = `${ev.name}\n${formatTimeRange(ev.event_time, ev.end_time) || 'Time TBA'} · ${ev.location || 'Venue TBA'}\n${[ev.ongoing && 'Ongoing', badge.label].filter(Boolean).join(' · ')}`
           return (
-            <div
-              title={tooltip}
-              className="w-full px-1.5 py-0.5 text-[11px] font-medium text-white leading-tight truncate cursor-pointer"
-            >
-              {ev.name}
+            <div title={tooltip} style={{ borderLeftColor: READINESS_HEX[ev.readiness] }} className={`w-full px-1.5 py-0.5 rounded-md border border-l-[3px] text-[11px] font-medium leading-snug cursor-pointer ${badge.classes} ${ev.readiness === 'cancelled' ? 'line-through' : ''}`}>
+              <div className={perDay[ev.event_date] > ROOMY ? 'fc-name truncate' : 'fc-name line-clamp-2 whitespace-normal'}>{ev.name}</div>
             </div>
           )
         }}
       />
+      <ul aria-label="What the colors mean" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-gray-600">
+        {LEGEND.map((key) => (
+          <li key={key} className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: READINESS_HEX[key] }} />
+            <span className={key === 'cancelled' ? 'line-through' : ''}>{BADGES[key].label}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
