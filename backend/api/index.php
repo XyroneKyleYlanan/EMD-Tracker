@@ -1,12 +1,12 @@
 <?php
 
 /*
- * Vercel entry point, only for the office's temporary online test. EMD Tracker
- * itself is hosted locally (office mode, start.bat, start.command); none of
- * them use this file.
+ * The online version starts here, on Vercel. On a computer (start.command,
+ * start.bat, office mode) this file isn't used.
  *
- * Vercel lets the app write only to /tmp, so Laravel's storage lives there
- * (LARAVEL_STORAGE_PATH=/tmp/storage). Files written there don't last.
+ * Vercel lets the app write only to /tmp, and empties it all the time, so only
+ * Laravel's working files live there (LARAVEL_STORAGE_PATH=/tmp/storage).
+ * Uploaded files and backups go to the private storage (FILESYSTEM_DISK=s3).
  */
 
 $storage = getenv('LARAVEL_STORAGE_PATH') ?: '/tmp/storage';

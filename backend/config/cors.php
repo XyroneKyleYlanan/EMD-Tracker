@@ -19,7 +19,8 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    // The screens and the server share one address everywhere, so no other website needs it.
+    'allowed_origins' => [],
 
     'allowed_origins_patterns' => [],
 

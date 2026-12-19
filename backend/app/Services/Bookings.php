@@ -377,6 +377,10 @@ class Bookings
      */
     private static function tell(callable $people, Booking $booking, string $what): void
     {
-        Emails::later(fn () => Notification::send($people(), new BookingNotice($booking->fresh(['department', 'venue', 'event.venue', 'changes']), $what)));
+        Emails::later(function () use ($people, $booking, $what) {
+            $notice = new BookingNotice($booking->fresh(['department', 'venue', 'event.venue', 'changes']), $what);
+            // One by one, so one bad address doesn't stop the others.
+            $people()->each(fn (User $person) => rescue(fn () => Notification::send($person, $notice)));
+        });
     }
 }

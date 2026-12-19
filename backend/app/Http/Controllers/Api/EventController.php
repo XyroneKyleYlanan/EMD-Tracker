@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Department;
+use App\Models\Document;
 use App\Models\Event;
 use App\Models\Venue;
 use App\Services\Bookings;
@@ -53,6 +54,8 @@ class EventController extends Controller
             : [];
         // Departments that get the slot, in this order, if it's freed.
         $event->waitlist = $event->status === 'upcoming' ? Bookings::waitingFor($event) : [];
+
+        $event->max_upload_mb = Document::maxUploadMb();
 
         return response()->json(['event' => $event->append('readiness_reason')]);
     }
@@ -144,8 +147,8 @@ class EventController extends Controller
         });
 
         // The database removes the event's documents; their files go with them.
-        Storage::disk('local')->delete($files);
-        Storage::disk('local')->deleteDirectory($event->documentsFolder());
+        Storage::delete($files);
+        Storage::deleteDirectory($event->documentsFolder());
 
         return response()->json(['message' => 'Event deleted.']);
     }

@@ -12,6 +12,14 @@ return [
     // How many backups to keep; older ones are deleted automatically.
     'keep' => (int) env('BACKUP_KEEP', 14),
 
+    /*
+    | Online, the folder above is emptied all the time, so each backup is also
+    | kept in this private storage (BACKUP_DISK=s3). Vercel starts one every
+    | night at /api/nightly, and only a call with the secret is accepted.
+    */
+    'disk' => env('BACKUP_DISK'),
+    'secret' => env('CRON_SECRET'),
+
     // Make one backup a day, the first time the app is used that day.
     'daily' => (bool) env('BACKUP_DAILY', true),
 

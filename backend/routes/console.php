@@ -8,6 +8,7 @@ use App\Services\ScheduleTidy;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 
@@ -26,6 +27,23 @@ Artisan::command('backup:list', function () {
         $files,
     ));
 })->purpose('List saved backups, newest first');
+
+Artisan::command('backup:download {file? : Backup file name (default: the newest one)}', function () {
+    $disk = Storage::disk(config('backup.disk'));
+    $file = $this->argument('file')
+        ? Backup::ONLINE.'/'.basename($this->argument('file'))
+        : collect($disk->files(Backup::ONLINE))->sortByDesc(fn ($file) => $disk->lastModified($file))->first();
+    if (! $file || ! $disk->exists($file)) {
+        $this->error('Backup not found in the online storage.');
+
+        return 1;
+    }
+
+    File::ensureDirectoryExists(config('backup.path'));
+    $path = config('backup.path').DIRECTORY_SEPARATOR.basename($file);
+    file_put_contents($path, $disk->readStream($file));
+    $this->info("Saved: {$path}");
+})->purpose('Bring a backup from the online storage to this computer');
 
 Artisan::command('backup:restore {file? : Backup file name, snapshot name, or path (default: the newest backup of this database)} {--force : Skip the confirmation}', function () {
     $file = $this->argument('file');

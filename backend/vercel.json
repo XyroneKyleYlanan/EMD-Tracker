@@ -5,7 +5,18 @@
     { "src": "/api/index.php", "use": "vercel-php@0.7.4" },
     { "src": "/public/**", "use": "@vercel/static" }
   ],
+  "crons": [{ "path": "/api/nightly", "schedule": "0 18 * * *" }],
   "routes": [
+    {
+      "src": "/(.*)",
+      "headers": {
+        "Content-Security-Policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "X-Robots-Tag": "noindex, nofollow"
+      },
+      "continue": true
+    },
     { "src": "/app/(.*)", "dest": "/public/app/$1" },
     { "src": "/(favicon\\.ico|robots\\.txt)", "dest": "/public/$1" },
     { "src": "/(.*)", "dest": "/api/index.php" }

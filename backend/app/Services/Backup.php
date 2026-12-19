@@ -25,8 +25,14 @@ class Backup
 
     private const DOCUMENTS = 'documents';
 
+    // Where they are in the online storage.
+    public const ONLINE = 'backups';
+
     // Set while backups are failing, so the admin's Home page can say so.
     private const FAILED = 'backup:failed';
+
+    // When the last one reached the online storage.
+    private const LAST = 'backup:last';
 
     /**
      * A named snapshot (e.g. "fresh-import") is kept until someone deletes it;
@@ -36,6 +42,9 @@ class Backup
     {
         try {
             $path = self::write($name);
+            if (config('backup.disk')) {
+                self::keepOnline($path);
+            }
         } catch (Throwable $e) {
             Cache::put(self::FAILED, ['at' => now()->toIso8601String(), 'message' => $e->getMessage()], now()->addDays(30));
             throw $e;
@@ -55,7 +64,11 @@ class Backup
 
         return [
             'daily' => (bool) config('backup.daily'),
-            'last_at' => $latest ? Carbon::createFromTimestamp(filemtime($latest), config('app.timezone'))->toIso8601String() : null,
+            'last_at' => match (true) {
+                (bool) config('backup.disk') => Cache::get(self::LAST),
+                (bool) $latest => Carbon::createFromTimestamp(filemtime($latest), config('app.timezone'))->toIso8601String(),
+                default => null,
+            },
             'failed' => Cache::get(self::FAILED),
         ];
     }
@@ -79,18 +92,35 @@ class Backup
 
         $zip->addFromString('database.json', json_encode(self::dumpDatabase(), JSON_UNESCAPED_UNICODE));
 
-        $disk = Storage::disk('local');
-        foreach ($disk->allFiles(self::DOCUMENTS) as $file) {
-            $zip->addFile($disk->path($file), $file);
+        // Copied one by one, because online they're in another place.
+        // shortcut: needs room for every file at once; past about 400 MB of files, back them up on their own.
+        $copies = [];
+        foreach (Storage::allFiles(self::DOCUMENTS) as $file) {
+            $copies[] = $copy = tempnam(sys_get_temp_dir(), 'emd');
+            file_put_contents($copy, Storage::readStream($file));
+            $zip->addFile($copy, $file);
         }
 
         $zip->close();
+        array_map(unlink(...), $copies);
         // Named snapshots aren't counted, so saving one never removes a daily backup.
         if (! $label) {
             self::prune();
         }
 
         return $path;
+    }
+
+    private static function keepOnline(string $path): void
+    {
+        $disk = Storage::disk(config('backup.disk'));
+        if (! $disk->put(self::ONLINE.'/'.basename($path), fopen($path, 'r'))) {
+            throw new RuntimeException('Can\'t save the backup in the online storage.');
+        }
+        Cache::forever(self::LAST, now()->toIso8601String());
+
+        $nightly = collect($disk->files(self::ONLINE))->filter(fn ($file) => str_starts_with(basename($file), self::prefix()))->sortDesc()->values();
+        $disk->delete($nightly->slice(max(1, config('backup.keep')))->all());
     }
 
     /**
@@ -138,12 +168,11 @@ class Backup
             }
         });
 
-        $disk = Storage::disk('local');
-        $disk->deleteDirectory(self::DOCUMENTS);
+        Storage::deleteDirectory(self::DOCUMENTS);
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $name = $zip->getNameIndex($i);
             if (str_starts_with($name, self::DOCUMENTS.'/') && ! str_contains($name, '..')) {
-                $disk->put($name, $zip->getFromIndex($i));
+                Storage::put($name, $zip->getFromIndex($i));
             }
         }
         $zip->close();

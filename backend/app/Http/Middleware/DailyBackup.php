@@ -24,7 +24,8 @@ class DailyBackup
         $response = $next($request);
 
         $key = 'backup:daily:'.today()->toDateString();
-        if (config('backup.daily') && Cache::add($key, true, now()->addDays(2))) {
+        // Online, the nightly run makes it instead.
+        if (config('backup.daily') && ! config('backup.secret') && Cache::add($key, true, now()->addDays(2))) {
             defer(function () use ($key) {
                 try {
                     Backup::create();

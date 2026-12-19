@@ -1,8 +1,9 @@
 *.log
 .DS_Store
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
+!.env.online.example
 .phpactor.json
 .phpunit.result.cache
 /.codex
@@ -26,4 +27,3 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 .vercel
-.env.local

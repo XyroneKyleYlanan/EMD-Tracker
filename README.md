@@ -258,6 +258,14 @@ cd C:\laragon\www\EMDTracker\backend
 php artisan app:reset-password someone@neu.edu.ph
 ```
 
+## Online Version
+
+The design is in [`docs/revisions/going-online-design.md`](docs/revisions/going-online-design.md), and the settings are explained in `backend/.env.online.example`. Before every online update, this says if it's safe to go:
+
+```bash
+php artisan app:check-online --env=online
+```
+
 ## Running the Tests
 
 ```bash
@@ -265,7 +273,7 @@ cd C:\laragon\www\EMDTracker\backend
 php artisan test
 ```
 
-The tests use a temporary in-memory database, so they never touch your demo data. The 174 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, forgotten passwords, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
+The tests use a temporary in-memory database, so they never touch your demo data. The 188 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, forgotten passwords, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
 
 ---
 

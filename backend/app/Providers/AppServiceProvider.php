@@ -42,9 +42,10 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // "Forgot password" sends emails, so one device can't keep asking.
-        RateLimiter::for('password', fn (Request $request) => Limit::perMinute(10)->by($request->ip())
-            ->response(fn (Request $request, array $headers) => response()->json([
-                'message' => 'Too many tries. Wait a minute, then try again.',
-            ], 429, $headers)));
+        $tooMany = fn (Request $request, array $headers) => response()->json(['message' => 'Too many tries. Wait a minute, then try again.'], 429, $headers);
+        RateLimiter::for('password', fn (Request $request) => Limit::perMinute(10)->by($request->ip())->response($tooMany));
+
+        // Bookings send emails too. Far more than a person needs.
+        RateLimiter::for('booking', fn (Request $request) => Limit::perMinute(30)->by($request->user()->id)->response($tooMany));
     }
 }

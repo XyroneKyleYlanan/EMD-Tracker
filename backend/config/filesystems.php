@@ -13,7 +13,11 @@ return [
     |
     */
 
+    // Uploaded files: "local" on a computer, "s3" (a private cloud storage) online.
     'default' => env('FILESYSTEM_DISK', 'local'),
+
+    // The largest file the app accepts. Online it's 4 MB, because Vercel takes 4.5 MB at most.
+    'max_upload_kb' => (int) env('MAX_UPLOAD_KB', 10240),
 
     /*
     |--------------------------------------------------------------------------
@@ -56,8 +60,11 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('AWS_ENDPOINT'),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+            // Backblaze doesn't know the newer checksums that Amazon's library adds by default.
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
             'throw' => false,
-            'report' => false,
+            'report' => true,
         ],
 
     ],

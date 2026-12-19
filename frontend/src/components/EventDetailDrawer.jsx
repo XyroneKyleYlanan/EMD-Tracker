@@ -16,8 +16,6 @@ import { CalendarIcon, ClockIcon, MapPinIcon } from './icons'
 import { formatDateCompact, formatDateLong, formatDateRange, formatRescheduledFrom, formatTime, formatTimeRange } from '../lib/format'
 
 const ACCEPTED_TYPES = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png'
-// Matches the server's limit (Document::MAX_UPLOAD_KB).
-const MAX_UPLOAD_MB = 10
 
 function formatBytes(bytes) {
   if (!bytes) return '0 B'
@@ -107,8 +105,8 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
     if (!file) return
     setUploadError(null)
     // Caught here so a big file isn't sent only to be turned away.
-    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
-      const msg = `"${file.name}" is larger than ${MAX_UPLOAD_MB} MB. Choose a smaller file.`
+    if (file.size > event.max_upload_mb * 1024 * 1024) {
+      const msg = `"${file.name}" is larger than ${event.max_upload_mb} MB. Choose a smaller file.`
       setUploadError(msg)
       toast.error(msg)
       e.target.value = ''
@@ -407,7 +405,7 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
                   )}
                   {canManageDocs && (
                     <div className="text-xs text-gray-500 mt-2">
-                      PDF, Word, Excel, JPG or PNG, up to {MAX_UPLOAD_MB} MB.
+                      PDF, Word, Excel, JPG or PNG, up to {event.max_upload_mb} MB.
                       {!canDeleteDocs && ' Only the administrator can delete files.'}
                     </div>
                   )}

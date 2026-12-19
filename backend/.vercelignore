@@ -1,4 +1,4 @@
-# Vercel (the EMD's temporary online test): left out of the upload.
+# Left out of the upload to Vercel.
 # The libraries are installed by Vercel; storage holds this computer's logs,
 # backups and uploads (real data); .env holds this computer's settings.
 /vendor

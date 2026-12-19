@@ -160,7 +160,7 @@ I can't create accounts or type passwords for you. I'll give the exact clicks fo
 
 1. Forgot password, on localhost. (done)
 2. The database test on TiDB. (done, see below)
-3. Files, backups, emails and the safety list.
+3. Files, backups, emails and the safety list. (done)
 4. The update command, then the first online version on `vercel.app`.
 5. The real domain.
 
@@ -177,6 +177,23 @@ Run on December 19, 2026 on a Mac, with TiDB 8.5.3 (what new TiDB Cloud database
 - TiDB is slow at creating tables, so an update that changes the database takes longer. Normal use isn't affected: pages answered in under 0.1 seconds.
 
 **Rule for new code:** never use an id to tell what came first. Use the time.
+
+## What was built for step 3
+
+| Part | How it works |
+|---|---|
+| Files | `FILESYSTEM_DISK=s3` keeps them in the private storage. A download is a signed link that stops working after five minutes. |
+| Upload limit | One setting, `MAX_UPLOAD_KB`. The pages show whatever the server says. |
+| Backups | Vercel opens `/api/nightly` at 2 AM Manila time with a secret. The newest 14 are kept. `backup:download` brings one to a computer, where `backup:restore` works as usual. |
+| Emails | Sent before the page answers when running on Vercel. One bad address doesn't stop the others. |
+| Safety check | `php artisan app:check-online --env=online` goes through the safety list and refuses if anything is wrong: a demo password, a fake email, files anyone can open, a wrong Gmail password. |
+| Other websites | Can't use the server, show our pages inside theirs, or run their code in them. |
+
+The settings are listed in `backend/.env.online.example`. The real ones go in `.env.online`, which Git ignores.
+
+**Backblaze:** set the bucket's lifecycle to "Keep only the last version". Otherwise deleted files and old backups keep using space.
+
+**Not tried yet:** the real Backblaze, Gmail and Vercel, because they need the accounts. The storage was tested with a small stand-in that checks every signature. `app:check-online` tests the real ones first.
 
 ## Left to the builder
 

@@ -9,6 +9,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DocumentController extends Controller
@@ -35,7 +37,7 @@ class DocumentController extends Controller
                 'required',
                 'file',
                 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png',
-                'max:'.Document::MAX_UPLOAD_KB,
+                'max:'.config('filesystems.max_upload_kb'),
             ],
         ], [
             'file.uploaded' => $overLimit ? Document::tooLargeMessage() : "The file didn't upload completely. Please try again.",
@@ -44,7 +46,8 @@ class DocumentController extends Controller
         ]);
 
         $file = $request->file('file');
-        $path = $file->store($event->documentsFolder(), 'local');
+        $path = $file->store($event->documentsFolder());
+        abort_unless($path, 503, 'The file couldn\'t be saved. Please try again.');
 
         $doc = $event->documents()->create([
             'uploaded_by' => $request->user()->id,
@@ -59,18 +62,27 @@ class DocumentController extends Controller
         return response()->json(['document' => $doc], 201);
     }
 
-    public function download(Document $document): StreamedResponse
+    /**
+     * On a computer, the file itself. Online, a link to it in the private
+     * storage that stops working after five minutes.
+     */
+    public function download(Document $document): StreamedResponse|JsonResponse
     {
-        abort_unless(Storage::disk('local')->exists($document->file_path), 404);
+        abort_unless(Storage::exists($document->file_path), 404);
+        if (config('filesystems.default') !== 's3') {
+            return Storage::download($document->file_path, $document->file_name);
+        }
 
-        return Storage::disk('local')->download($document->file_path, $document->file_name);
+        $name = str_replace(['/', '\\'], '-', $document->file_name);
+
+        return response()->json(['url' => Storage::temporaryUrl($document->file_path, now()->addMinutes(5), [
+            'ResponseContentDisposition' => HeaderUtils::makeDisposition('attachment', $name, str_replace('%', '', Str::ascii($name))),
+        ])]);
     }
 
     public function destroy(Document $document): JsonResponse
     {
-        if (Storage::disk('local')->exists($document->file_path)) {
-            Storage::disk('local')->delete($document->file_path);
-        }
+        Storage::delete($document->file_path);
 
         $document->delete();
 

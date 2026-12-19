@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\NightlyController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ScheduleController;
@@ -23,6 +24,8 @@ Route::get('/ping', function () {
         'time' => now()->toIso8601String(),
     ]);
 });
+
+Route::get('/nightly', NightlyController::class);
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 Route::middleware('throttle:password')->group(function () {
@@ -48,7 +51,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/event-clashes', [EventController::class, 'clashes'])->middleware('role:admin,department');
 
     // Departments book, change and back out; the EMD answers.
-    Route::middleware('role:department')->group(function () {
+    Route::middleware(['role:department', 'throttle:booking'])->group(function () {
         Route::post('/bookings', [BookingController::class, 'store']);
         Route::post('/bookings/{booking}/change', [BookingController::class, 'change']);
         Route::post('/bookings/{booking}/cancel', [BookingController::class, 'cancel']);

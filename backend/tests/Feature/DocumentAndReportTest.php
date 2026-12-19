@@ -82,7 +82,7 @@ class DocumentAndReportTest extends TestCase
         Sanctum::actingAs(User::factory()->officer()->create());
 
         $this->postJson("/api/events/{$event->id}/documents", [
-            'file' => UploadedFile::fake()->create('scan.pdf', Document::MAX_UPLOAD_KB + 1, 'application/pdf'),
+            'file' => UploadedFile::fake()->create('scan.pdf', config('filesystems.max_upload_kb') + 1, 'application/pdf'),
         ])->assertStatus(422)->assertJsonPath('errors.file.0', Document::tooLargeMessage());
 
         $this->postJson("/api/events/{$event->id}/documents", [
