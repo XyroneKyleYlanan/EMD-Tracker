@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import api from '../lib/api'
 import { useEscapeKey } from '../lib/useEscapeKey'
+import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
 import PasswordInput from './PasswordInput'
 
 // Mount this only while it's open, so every opening starts with empty fields.
 export default function ChangePasswordDialog({ open, onClose }) {
   const toast = useToast()
+  const confirm = useConfirm()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
+  const [again, setAgain] = useState('')
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
@@ -21,17 +23,18 @@ export default function ChangePasswordDialog({ open, onClose }) {
     e.preventDefault()
     setErrors({})
 
-    if (newPassword !== confirm) {
+    if (newPassword !== again) {
       setErrors({ new_password: ['Passwords do not match.'] })
       return
     }
 
+    if (!(await confirm({ title: 'Change your password?', message: 'You\'ll be signed out on your other devices.', action: 'Change password', danger: false }))) return
     setSubmitting(true)
     try {
       const res = await api.post('/change-password', {
         current_password: currentPassword,
         new_password: newPassword,
-        new_password_confirmation: confirm,
+        new_password_confirmation: again,
       })
       toast.success(res.data.message || 'Password changed.')
       onClose()
@@ -85,8 +88,8 @@ export default function ChangePasswordDialog({ open, onClose }) {
               id="confirm-password"
               required
               minLength={8}
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
+              value={again}
+              onChange={(e) => setAgain(e.target.value)}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent"
             />
           </Field>

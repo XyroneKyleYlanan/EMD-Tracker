@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EventController;
+use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\TaskController;
@@ -24,6 +25,10 @@ Route::get('/ping', function () {
 });
 
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::middleware('throttle:password')->group(function () {
+    Route::post('/forgot-password', [PasswordResetController::class, 'send']);
+    Route::post('/reset-password', [PasswordResetController::class, 'reset']);
+});
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('/me', [AuthController::class, 'me']);

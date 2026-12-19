@@ -1,11 +1,14 @@
 <?php
 
+use App\Models\User;
+use App\Notifications\PasswordLink;
 use App\Services\Backup;
 use App\Services\ScheduleImport;
 use App\Services\ScheduleTidy;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
 
 Artisan::command('backup:run {--name= : Save a named snapshot that is never deleted automatically}', function () {
@@ -94,6 +97,19 @@ Artisan::command('app:update-database', function () {
 
     return $this->call('migrate', ['--force' => true]);
 })->purpose('Apply new database changes, saving a backup first');
+
+// The last resort when nobody can open the email account or log in as an admin.
+Artisan::command('app:reset-password {email : The account\'s email}', function () {
+    $user = User::where('email', $this->argument('email'))->first();
+    if (! $user?->is_active) {
+        $this->error($user ? 'That account is deactivated. Reactivate it on the Accounts page first.' : 'No account has that email.');
+
+        return 1;
+    }
+
+    $this->info("Open this link to set a new password for {$user->name}. It works once, for ".config('auth.passwords.users.expire').' minutes:');
+    $this->line((new PasswordLink(Password::createToken($user)))->link($user));
+})->purpose('Make a link that sets a new password for an account');
 
 Artisan::command('schedule:import {file : The schedule spreadsheet (.xlsx)} {--dry-run : Check the file without saving anything}', function () {
     $file = $this->argument('file');

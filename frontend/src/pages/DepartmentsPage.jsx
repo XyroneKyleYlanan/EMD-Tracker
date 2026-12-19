@@ -139,12 +139,14 @@ function DepartmentDialog({ department, onClose, onSaved }) {
 
 function MergeDialog({ department, departments, onClose, onSaved }) {
   const others = departments.filter((d) => d.id !== department.id)
+  const confirm = useConfirm()
   const [intoId, setIntoId] = useState('')
   const [error, setError] = useState(null)
   const target = others.find((d) => String(d.id) === intoId)
 
   async function submit(e) {
     e.preventDefault()
+    if (!(await confirm({ title: `Merge ${department.name} into ${target.name}?`, message: 'This can\'t be undone.', action: 'Merge' }))) return
     try {
       const res = await api.post(`/departments/${department.id}/merge`, { into_id: Number(intoId) })
       onSaved(res.data.message)

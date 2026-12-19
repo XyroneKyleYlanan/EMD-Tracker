@@ -40,5 +40,11 @@ class AppServiceProvider extends ServiceProvider
                     'message' => 'Too many login attempts. Wait a minute, then try again.',
                 ], 429, $headers));
         });
+
+        // "Forgot password" sends emails, so one device can't keep asking.
+        RateLimiter::for('password', fn (Request $request) => Limit::perMinute(10)->by($request->ip())
+            ->response(fn (Request $request, array $headers) => response()->json([
+                'message' => 'Too many tries. Wait a minute, then try again.',
+            ], 429, $headers)));
     }
 }

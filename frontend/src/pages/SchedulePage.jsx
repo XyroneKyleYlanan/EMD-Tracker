@@ -15,6 +15,7 @@ import MenuButton from '../components/MenuButton'
 import ReadinessBadge from '../components/ReadinessBadge'
 import Select from '../components/Select'
 import { FilterIcon, SearchIcon } from '../components/icons'
+import { deleteEventQuestion } from '../lib/bookings'
 import { formatDateRange, formatDayMonth, formatMonthYear, formatTimeRange } from '../lib/format'
 import { COLUMNS, choicesFor, matchesFilters, monthFor } from '../lib/scheduleFilters'
 
@@ -93,7 +94,7 @@ export default function SchedulePage() {
   }
 
   async function handleDelete(event) {
-    if (!(await confirm({ title: 'Delete this event?', message: `"${event.name}" and its tasks and files will be deleted. This can't be undone.`, action: 'Delete' }))) return
+    if (!(await confirm(deleteEventQuestion(event)))) return
     try {
       await api.delete(`/events/${event.id}`)
       toast.success(`Event "${event.name}" deleted.`)

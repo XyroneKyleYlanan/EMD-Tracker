@@ -1,6 +1,6 @@
 # Going online and forgot password: design
 
-Date: December 19, 2026. Status: **draft, waiting for approval**. Nothing here is built yet.
+Date: December 19, 2026. Status: **approved**. Forgot password is built; going online is next.
 
 ## Why
 
@@ -158,7 +158,7 @@ I can't create accounts or type passwords for you. I'll give the exact clicks fo
 
 ## Order of work
 
-1. Forgot password, on localhost.
+1. Forgot password, on localhost. (done)
 2. The database test on TiDB.
 3. Files, backups, emails and the safety list.
 4. The update command, then the first online version on `vercel.app`.

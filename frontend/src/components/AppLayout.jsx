@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/auth'
+import { useConfirm } from '../contexts/confirm'
 import ChangePasswordDialog from './ChangePasswordDialog'
 import ErrorBoundary from './ErrorBoundary'
 import {
@@ -61,6 +62,12 @@ export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [pwOpen, setPwOpen] = useState(false)
   const menuRef = useRef(null)
+  const confirm = useConfirm()
+
+  async function askToLogOut() {
+    setMenuOpen(false)
+    if (await confirm({ title: 'Log out?', message: 'You\'ll need your password to log back in.', action: 'Log out', danger: false })) logout()
+  }
 
   useEffect(() => {
     if (!menuOpen) return
@@ -124,7 +131,7 @@ export default function AppLayout() {
                   Change password
                 </button>
                 <button
-                  onClick={logout}
+                  onClick={askToLogOut}
                   className="w-full text-left px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50 flex items-center gap-2 border-t border-gray-100"
                 >
                   <LogOutIcon width={16} height={16} />

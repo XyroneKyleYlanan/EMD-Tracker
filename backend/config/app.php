@@ -54,6 +54,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Where people open the app, for the links in emails. Only different from
+    // the address above while developing, when the screens run on their own.
+    'frontend_url' => rtrim(env('FRONTEND_URL') ?: env('APP_URL', 'http://localhost'), '/'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

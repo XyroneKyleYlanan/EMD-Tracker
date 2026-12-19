@@ -8,6 +8,7 @@ import EventListView from '../components/EventListView'
 import EventDetailDrawer from '../components/EventDetailDrawer'
 import EventFormDialog from '../components/EventFormDialog'
 import LoadError from '../components/LoadError'
+import { deleteEventQuestion } from '../lib/bookings'
 import Tabs from '../components/Tabs'
 import { CalendarIcon, ChecklistIcon } from '../components/icons'
 
@@ -90,7 +91,7 @@ export default function EventsPage() {
   }
 
   async function handleDelete(event) {
-    if (!(await confirm({ title: 'Delete this event?', message: `"${event.name}" and its tasks and files will be deleted. This can't be undone.`, action: 'Delete' }))) return
+    if (!(await confirm(deleteEventQuestion(event)))) return
     try {
       await api.delete(`/events/${event.id}`)
       toast.success(`Event "${event.name}" deleted.`)

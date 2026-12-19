@@ -4,8 +4,22 @@ import { useAuth } from '../contexts/auth'
 import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
 import LoadError from '../components/LoadError'
+import Tabs from '../components/Tabs'
 import UserFormDialog from '../components/UserFormDialog'
 import { ROLE_COLORS, ROLE_LABELS } from '../lib/roles'
+
+const ROLE_TABS = [
+  { value: 'all', label: 'All roles' },
+  { value: 'admin', label: 'Admin' },
+  { value: 'officer', label: 'Officer' },
+  { value: 'staff', label: 'Staff' },
+  { value: 'department', label: 'Department' },
+]
+const STATUS_TABS = [
+  { value: 'active', label: 'Active' },
+  { value: 'inactive', label: 'Deactivated' },
+  { value: 'all', label: 'All' },
+]
 
 export default function StaffManagementPage() {
   const { user: currentUser } = useAuth()
@@ -69,6 +83,7 @@ export default function StaffManagementPage() {
   }
 
   async function handleReactivate(u) {
+    if (!(await confirm({ title: `Reactivate ${u.name}?`, message: 'They will be able to log in again.', action: 'Reactivate', danger: false }))) return
     try {
       await api.put(`/users/${u.id}`, { is_active: true })
       toast.success(`${u.name} reactivated.`)
@@ -118,20 +133,15 @@ export default function StaffManagementPage() {
         </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1">
-          <FilterBtn active={roleFilter === 'all'} onClick={() => setRoleFilter('all')} label="All roles" />
-          <FilterBtn active={roleFilter === 'admin'} onClick={() => setRoleFilter('admin')} label="Admin" />
-          <FilterBtn active={roleFilter === 'officer'} onClick={() => setRoleFilter('officer')} label="Officer" />
-          <FilterBtn active={roleFilter === 'staff'} onClick={() => setRoleFilter('staff')} label="Staff" />
-          <FilterBtn active={roleFilter === 'department'} onClick={() => setRoleFilter('department')} label="Department" />
-        </div>
+      {users.length > 0 && counts.admin === 1 && (
+        <p className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900">
+          There&apos;s only one Administrator. Add a second one, so nobody gets locked out if that person can&apos;t log in.
+        </p>
+      )}
 
-        <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1">
-          <FilterBtn active={statusFilter === 'active'} onClick={() => setStatusFilter('active')} label="Active" />
-          <FilterBtn active={statusFilter === 'inactive'} onClick={() => setStatusFilter('inactive')} label="Deactivated" />
-          <FilterBtn active={statusFilter === 'all'} onClick={() => setStatusFilter('all')} label="All" />
-        </div>
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <Tabs label="Role" tabs={ROLE_TABS} value={roleFilter} onChange={setRoleFilter} />
+        <Tabs label="Status" tabs={STATUS_TABS} value={statusFilter} onChange={setStatusFilter} />
       </div>
 
       {loading ? (
@@ -148,7 +158,7 @@ export default function StaffManagementPage() {
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-          <div className="hidden md:grid grid-cols-[minmax(0,2fr)_minmax(0,2fr)_140px_120px_180px] gap-4 px-5 py-3 bg-gray-50 text-xs font-semibold text-gray-600 border-b border-gray-200">
+          <div className="hidden md:grid grid-cols-[minmax(0,2fr)_minmax(0,2fr)_170px_120px_180px] gap-4 px-5 py-3 bg-gray-50 text-xs font-semibold text-gray-600 border-b border-gray-200">
             <div>Name</div>
             <div>Email</div>
             <div>Role</div>
@@ -159,7 +169,7 @@ export default function StaffManagementPage() {
           {filtered.map((u) => (
             <div
               key={u.id}
-              className="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_140px_120px_180px] gap-2 md:gap-4 px-5 py-4 border-b border-gray-100 last:border-0 items-center"
+              className="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_170px_120px_180px] gap-2 md:gap-4 px-5 py-4 border-b border-gray-100 last:border-0 items-center"
             >
               <div className="font-medium text-gray-900 flex items-center gap-2">
                 {u.name}
@@ -168,11 +178,11 @@ export default function StaffManagementPage() {
                 )}
               </div>
               <div className="min-w-0 text-sm text-gray-600 truncate">{u.email}</div>
-              <div>
-                <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-md ${ROLE_COLORS[u.role]}`}>
+              <div className="min-w-0 flex items-center gap-2">
+                <span className={`flex-shrink-0 text-xs font-medium px-2 py-0.5 rounded-md ${ROLE_COLORS[u.role]}`}>
                   {ROLE_LABELS[u.role]}
                 </span>
-                {u.department && <div className="text-xs text-gray-500 mt-0.5 truncate" title={u.department.name}>{u.department.short_name || u.department.name}</div>}
+                {u.department && <span className="text-xs text-gray-500 truncate" title={u.department.name}>{u.department.short_name || u.department.name}</span>}
               </div>
               <div className="text-xs">
                 {u.is_active ? (
@@ -227,18 +237,5 @@ export default function StaffManagementPage() {
         />
       )}
     </div>
-  )
-}
-
-function FilterBtn({ active, onClick, label }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`px-3 py-1 rounded-md text-sm font-medium transition ${
-        active ? 'bg-neu-green text-white' : 'text-gray-600 hover:bg-gray-100'
-      }`}
-    >
-      {label}
-    </button>
   )
 }

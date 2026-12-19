@@ -11,7 +11,7 @@ import EventDetailDrawer from '../components/EventDetailDrawer'
 import EventFormDialog from '../components/EventFormDialog'
 import LoadError from '../components/LoadError'
 import TaskRow from '../components/TaskRow'
-import { slotText } from '../lib/bookings'
+import { deleteEventQuestion, slotText } from '../lib/bookings'
 import { addDays } from '../lib/dates'
 import { formatDateRange, formatDateTime, formatDayMonth, formatRescheduledFrom, formatTimeRange } from '../lib/format'
 
@@ -52,7 +52,7 @@ export default function ManagerDashboard() {
   }
 
   async function handleDelete(event) {
-    if (!(await confirm({ title: 'Delete this event?', message: `"${event.name}" and its tasks and files will be deleted. This can't be undone.`, action: 'Delete' }))) return
+    if (!(await confirm(deleteEventQuestion(event)))) return
     try {
       await api.delete(`/events/${event.id}`)
       toast.success(`Event "${event.name}" deleted.`)

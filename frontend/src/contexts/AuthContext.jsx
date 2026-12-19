@@ -21,9 +21,7 @@ export function AuthProvider({ children }) {
       .catch((err) => {
         // Only drop the session if the server rejected it, not when it's unreachable.
         if (!err.response) return
-        localStorage.removeItem('emd_token')
-        localStorage.removeItem('emd_user')
-        setUser(null)
+        forget()
       })
       .finally(() => setLoading(false))
   }, [])
@@ -36,19 +34,24 @@ export function AuthProvider({ children }) {
     return res.data.user
   }
 
+  // This browser no longer knows who was signed in.
+  function forget() {
+    localStorage.removeItem('emd_token')
+    localStorage.removeItem('emd_user')
+    setUser(null)
+  }
+
   async function logout() {
     try {
       await api.post('/logout')
     } catch {
       // ignore — token may already be invalid
     }
-    localStorage.removeItem('emd_token')
-    localStorage.removeItem('emd_user')
-    setUser(null)
+    forget()
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, forget }}>
       {children}
     </AuthContext.Provider>
   )

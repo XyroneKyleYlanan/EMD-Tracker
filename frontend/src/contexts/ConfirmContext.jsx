@@ -22,7 +22,8 @@ export function ConfirmProvider({ children }) {
   )
 }
 
-function ConfirmDialog({ title, message, action, dismiss = 'Cancel', danger = true, onReply }) {
+// `details` is what it's about: a name, then smaller lines under it.
+function ConfirmDialog({ title, details, message, action, dismiss = 'Cancel', danger = true, onReply }) {
   const cancelRef = useRef(null)
   useEscapeKey(() => onReply(false))
 
@@ -38,7 +39,13 @@ function ConfirmDialog({ title, message, action, dismiss = 'Cancel', danger = tr
       <div className="fixed inset-0 bg-black/40" onClick={() => onReply(false)}></div>
       <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" className="relative bg-white rounded-xl shadow-xl w-full max-w-sm p-6">
         <h2 id="confirm-title" className="text-lg font-semibold text-gray-900 break-words">{title}</h2>
-        {message && <p id="confirm-message" className="mt-2 text-sm text-gray-600 break-words">{message}</p>}
+        {details && (
+          <div className="mt-3 px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg break-words">
+            <div className="text-sm font-medium text-gray-900">{details[0]}</div>
+            {details.slice(1).filter(Boolean).map((line) => <div key={line} className="text-xs text-gray-600 mt-0.5">{line}</div>)}
+          </div>
+        )}
+        {message && <p id="confirm-message" className="mt-3 text-sm text-gray-600 break-words">{message}</p>}
         <div className="mt-6 flex items-center justify-end gap-2">
           <button ref={cancelRef} type="button" onClick={() => onReply(false)} className="text-sm text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-neu-green">
             {dismiss}

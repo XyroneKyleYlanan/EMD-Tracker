@@ -27,6 +27,8 @@ A web application for event planning and task management with rule-based event r
 5. **No Double Bookings** — Two events or bookings can never hold the same venue and time, even when two people save at the same moment
 6. **Online Booking** — Other departments see a venue's free hours and book it themselves. A booking is penciled in until the EMD approves it, and a waitlist takes over when a slot is freed
 
+**Safe to use:** "Forgot password" by email, a question before anything important (adding, changing or deleting an event, sending a booking, logging out), and a warning before a half-filled form is closed.
+
 Also included: automatic daily backups (database and documents), and a one-time import of the EMD's schedule spreadsheet.
 
 ## User Roles
@@ -247,6 +249,15 @@ Deleted something by mistake? The app backs up each database once a day. `php ar
 
 ---
 
+## Forgotten Passwords
+
+"Forgot password?" on the login page sends a link by email, once an email account is set in `backend/.env` (see the `MAIL_` lines in `.env.example`). Without one, an Administrator can set a new password on the Accounts page. If no Administrator can log in, make a link on the computer that runs the app:
+
+```bash
+cd C:\laragon\www\EMDTracker\backend
+php artisan app:reset-password someone@neu.edu.ph
+```
+
 ## Running the Tests
 
 ```bash
@@ -254,7 +265,7 @@ cd C:\laragon\www\EMDTracker\backend
 php artisan test
 ```
 
-The tests use a temporary in-memory database, so they never touch your demo data. The 159 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
+The tests use a temporary in-memory database, so they never touch your demo data. The 172 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, forgotten passwords, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
 
 ---
 

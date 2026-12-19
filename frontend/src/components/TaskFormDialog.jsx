@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import api from '../lib/api'
 import { formatDateCompact } from '../lib/format'
 import { ROLE_LABELS } from '../lib/roles'
+import { useCloseForm } from '../lib/useCloseForm'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import DatePicker from './DatePicker'
 import Select from './Select'
@@ -51,7 +52,8 @@ export default function TaskFormDialog({ open, eventId, eventLastDay, task, onCl
     })
   }, [open])
 
-  useEscapeKey(onClose, open)
+  const close = useCloseForm(form, onClose)
+  useEscapeKey(close, open)
 
   if (!open) return null
 
@@ -92,7 +94,7 @@ export default function TaskFormDialog({ open, eventId, eventLastDay, task, onCl
 
   return (
     <div className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 md:p-6">
-      <div className="fixed inset-0 bg-black/40" onClick={onClose}></div>
+      <div className="fixed inset-0 bg-black/40" onClick={close}></div>
 
       <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col">
         <header className="px-6 py-4 border-b border-gray-200">
@@ -165,7 +167,7 @@ export default function TaskFormDialog({ open, eventId, eventLastDay, task, onCl
         <footer className="px-6 py-3 border-t border-gray-200 flex items-center justify-end gap-2">
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="text-sm text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg transition"
           >
             Cancel

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Password;
 use Laravel\Sanctum\HasApiTokens;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -71,16 +72,24 @@ class User extends Authenticatable
         ];
     }
 
+    // The demo accounts (@emd.test) have no inbox, and bounced emails can get the sender blocked.
+    public function routeNotificationForMail(): ?string
+    {
+        return str_ends_with(strtolower($this->email), '.test') ? null : $this->email;
+    }
+
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
     }
 
     /**
-     * Signs the account out on every device, optionally keeping the one in use.
+     * After a password change: signs the account out on every device,
+     * optionally keeping the one in use, and cancels any "Forgot password" link.
      */
     public function signOutEverywhere(mixed $except = null): void
     {
+        Password::deleteToken($this);
         $this->tokens()
             ->when($except instanceof PersonalAccessToken, fn ($tokens) => $tokens->whereKeyNot($except->getKey()))
             ->delete();

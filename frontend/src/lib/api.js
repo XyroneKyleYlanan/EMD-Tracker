@@ -16,13 +16,16 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+const SIGNED_OUT_PAGES = ['/login', '/forgot-password', '/reset-password']
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('emd_token')
       localStorage.removeItem('emd_user')
-      if (window.location.pathname !== '/login') {
+      // An old saved login mustn't close the page an email link opened.
+      if (!SIGNED_OUT_PAGES.includes(window.location.pathname)) {
         window.location.href = '/login'
       }
     }

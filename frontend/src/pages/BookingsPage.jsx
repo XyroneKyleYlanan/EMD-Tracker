@@ -7,7 +7,7 @@ import LoadError from '../components/LoadError'
 import ReadinessBadge from '../components/ReadinessBadge'
 import ReasonDialog from '../components/ReasonDialog'
 import Tabs from '../components/Tabs'
-import { placeText, slotText } from '../lib/bookings'
+import { placeText, slotLines, slotText } from '../lib/bookings'
 import { formatDateTime } from '../lib/format'
 import { DECLINE_REASONS } from '../lib/options'
 
@@ -51,12 +51,13 @@ export default function BookingsPage() {
 
   const approve = (booking) => act(booking, 'approve', {
     title: booking.changes ? 'Approve this change?' : 'Approve this booking?',
-    message: `${booking.department}: "${booking.name}", ${slotText(booking)}.`,
+    details: [`${booking.name} · ${booking.department}`, ...slotLines(booking)],
     action: 'Approve',
   }, booking.changes ? `"${booking.name}" moved to its new slot.` : `"${booking.name}" is now on the Schedule.`)
 
   const choose = (booking) => act(booking, 'choose', {
     title: `Give this slot to ${booking.department}?`,
+    details: [booking.name, ...slotLines(booking)],
     message: `${booking.behind.map((b) => b.name.replace('Pencil booked by ', '')).join(', ')} goes back to the waitlist. You still approve the booking after this.`,
     action: 'Give the slot',
   }, `${booking.department} now holds the slot.`)

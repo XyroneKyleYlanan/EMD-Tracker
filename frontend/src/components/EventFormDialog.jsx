@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
+import { useConfirm } from '../contexts/confirm'
 import ClashWarning from './ClashWarning'
 import DatePicker from './DatePicker'
 import DepartmentSelect from './DepartmentSelect'
 import Select from './Select'
 import TimeInput from './TimeInput'
 import { AlertIcon } from './icons'
+import { slotLines } from '../lib/bookings'
 import { addDays } from '../lib/dates'
 import { formatDayMonth, formatTime } from '../lib/format'
 import { NEW_DEPARTMENT, NEW_VENUE, venueChoices } from '../lib/options'
 import { useClashes } from '../lib/useClashes'
+import { useCloseForm } from '../lib/useCloseForm'
 import { useEscapeKey } from '../lib/useEscapeKey'
 
 const TYPED = '__typed'
@@ -59,8 +62,10 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
   const [venueError, setVenueError] = useState(null)
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const confirm = useConfirm()
 
-  useEscapeKey(onClose)
+  const close = useCloseForm(form, onClose)
+  useEscapeKey(close)
 
   useEffect(() => {
     api.get('/venues').then((res) => {
@@ -120,6 +125,19 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
   const moved = !!event && (form.event_date !== event.event_date || form.event_time !== (event.event_time?.slice(0, 5) || ''))
   const askReschedule = moved && !event.original_date
 
+  // What the admin is about to do, with the slot as it will be on the Schedule.
+  function question() {
+    const venue = venues.find((v) => String(v.id) === form.venue_id)?.name || ''
+    const details = [form.name, ...slotLines({ ...form, end_date: multiDay ? form.end_date : '', location: `${venue} ${form.venue_details}`.trim() })]
+    const wasCancelled = event?.status === 'cancelled'
+    if (!event) return { title: 'Add this event?', details, action: 'Add event', danger: false }
+    if (form.cancelled && !wasCancelled) {
+      return { title: 'Cancel this event?', details, message: 'It stays on the Schedule, marked cancelled, and its slot becomes free for others.', action: 'Cancel event', dismiss: 'Keep it' }
+    }
+    if (wasCancelled && !form.cancelled) return { title: 'Restore this event?', details, message: 'It takes its slot back.', action: 'Restore', danger: false }
+    return { title: 'Save these changes?', details, action: 'Save changes', danger: false }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
     const missing = {
@@ -132,6 +150,7 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
       return
     }
     setErrors({})
+    if (!(await confirm(question()))) return
     setSubmitting(true)
     try {
       const payload = {
@@ -172,7 +191,7 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
 
   return (
     <div className="fixed inset-0 z-40 flex items-start md:items-center justify-center p-4 md:p-6">
-      <div className="fixed inset-0 bg-black/40" onClick={onClose}></div>
+      <div className="fixed inset-0 bg-black/40" onClick={close}></div>
 
       <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col">
         <header className="px-6 py-4 border-b border-gray-200">
@@ -411,7 +430,7 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
           )}
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="text-sm text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg transition"
           >
             Cancel

@@ -8,11 +8,7 @@ use App\Models\User;
 use App\Notifications\BookingNotice;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Throwable;
-
-use function Illuminate\Support\defer;
 
 /**
  * Everything that happens to a booking: sending, answering, backing out, and
@@ -377,20 +373,10 @@ class Bookings
     }
 
     /**
-     * Emails go out once it's really saved and the answer is sent. The pages
-     * already show the true status, so a failed email is logged and never
-     * undoes anything.
-     *
      * @param  callable(): Collection<int, User>  $people
      */
     private static function tell(callable $people, Booking $booking, string $what): void
     {
-        DB::afterCommit(fn () => defer(function () use ($people, $booking, $what) {
-            try {
-                Notification::send($people(), new BookingNotice($booking->fresh(['department', 'venue', 'event.venue', 'changes']), $what));
-            } catch (Throwable $e) {
-                report($e);
-            }
-        })->always());
+        Emails::later(fn () => Notification::send($people(), new BookingNotice($booking->fresh(['department', 'venue', 'event.venue', 'changes']), $what)));
     }
 }

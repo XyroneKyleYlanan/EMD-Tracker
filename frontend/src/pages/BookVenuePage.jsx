@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../lib/api'
+import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
 import Calendar from '../components/Calendar'
 import ClashWarning from '../components/ClashWarning'
@@ -11,7 +12,7 @@ import ReadinessBadge from '../components/ReadinessBadge'
 import Select from '../components/Select'
 import TimeInput from '../components/TimeInput'
 import { CheckIcon } from '../components/icons'
-import { slotText } from '../lib/bookings'
+import { slotLines, slotText } from '../lib/bookings'
 import { addDays, today } from '../lib/dates'
 import { formatDateLong, formatTimeRange } from '../lib/format'
 import { venueChoices } from '../lib/options'
@@ -84,6 +85,7 @@ export default function BookVenuePage() {
 function BookingForm({ booking, venues }) {
   const navigate = useNavigate()
   const toast = useToast()
+  const confirm = useConfirm()
   const [form, setForm] = useState(() => (booking ? formFrom(booking) : EMPTY))
   const [multiDay, setMultiDay] = useState(!!form.end_date)
   const [month, setMonth] = useState((form.event_date || today()).slice(0, 7))
@@ -125,13 +127,34 @@ function BookingForm({ booking, venues }) {
   const isTaken = clashes.length > 0
   const unchanged = booking && JSON.stringify(form) === JSON.stringify(formFrom(booking))
 
+  function question() {
+    const venue = venues.find((v) => v.value === form.venue_id)?.label || ''
+    const details = [form.name, ...slotLines({ ...form, end_date: multiDay ? form.end_date : '', location: `${venue} ${form.venue_details}`.trim() })]
+    if (approved) return { title: 'Ask for this change?', details, message: 'The event keeps its current slot until the EMD agrees.', action: 'Ask for this change', danger: false }
+    if (booking) return { title: 'Save these changes?', details, action: 'Save changes', danger: false }
+    if (isTaken) return { title: 'Join the waitlist?', details, message: 'If the slot is freed, the first in line gets it.', action: 'Join the waitlist', danger: false }
+    return { title: 'Send this booking?', details, message: 'The EMD will approve or decline it.', action: 'Send booking', danger: false }
+  }
+
   async function submit(e) {
     e.preventDefault()
+    // Asked here, before the question, so it never names half a booking.
+    const missing = {
+      ...(!form.venue_id && { venue_id: ['Choose a venue.'] }),
+      ...(!form.event_date && { event_date: ['Choose a date.'] }),
+      ...(!form.event_time && { event_time: ['Enter the start time.'] }),
+      ...(!form.end_time && { end_time: ['Enter the end time.'] }),
+    }
+    if (Object.keys(missing).length) {
+      setErrors(missing)
+      return
+    }
     if (multiDay && !form.end_date) {
       setErrors({ end_date: ['Choose the last day.'] })
       return
     }
     setErrors({})
+    if (!(await confirm(question()))) return
     setSending(true)
     const data = {
       ...form,

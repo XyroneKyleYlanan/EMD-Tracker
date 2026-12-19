@@ -45,7 +45,7 @@ class BookingNotice extends Notification
             $mail->line("Reason: {$this->booking->reason}");
         }
 
-        return $mail->action('Open EMD Tracker', config('app.url'))->salutation('EMD Tracker, New Era University');
+        return $mail->action('Open EMD Tracker', config('app.frontend_url'))->salutation('EMD Tracker, New Era University');
     }
 
     // "Wednesday, January 20, 2027, 8:00 AM to 5:00 PM, University Hall"

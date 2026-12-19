@@ -115,4 +115,10 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    // The look of the emails: resources/views/mail/emd.blade.php.
+    'markdown' => [
+        'theme' => 'emd',
+        'paths' => [resource_path('views/vendor/mail')],
+    ],
+
 ];

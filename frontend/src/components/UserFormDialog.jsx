@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import api from '../lib/api'
 import { NEW_DEPARTMENT } from '../lib/options'
+import { useCloseForm } from '../lib/useCloseForm'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { useAuth } from '../contexts/auth'
+import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
 import DepartmentSelect from './DepartmentSelect'
 import PasswordInput from './PasswordInput'
@@ -28,6 +30,7 @@ const EMPTY = {
 export default function UserFormDialog({ open, user, onClose, onSaved }) {
   const { user: currentUser } = useAuth()
   const toast = useToast()
+  const confirm = useConfirm()
   const isSelf = !!user && user.id === currentUser.id
   const [form, setForm] = useState(() => user
     ? {
@@ -42,7 +45,8 @@ export default function UserFormDialog({ open, user, onClose, onSaved }) {
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
-  useEscapeKey(onClose, open)
+  const close = useCloseForm(form, onClose)
+  useEscapeKey(close, open)
 
   if (!open) return null
 
@@ -50,9 +54,23 @@ export default function UserFormDialog({ open, user, onClose, onSaved }) {
     setForm((prev) => ({ ...prev, [field]: value }))
   }
 
+  function question() {
+    const details = [form.name, form.email, ROLES.find((role) => role.value === form.role).label]
+    if (!user) return { title: 'Add this account?', details, message: 'They can log in right away with the password you typed.', action: 'Add account', danger: false }
+    const message = !form.is_active && user.is_active
+      ? 'They will no longer be able to log in.'
+      : form.password ? `The new password signs ${isSelf ? 'you out on your other devices' : 'them out on all their devices'}.` : null
+    return { title: 'Save these changes?', details, message, action: 'Save changes', danger: false }
+  }
+
   async function handleSubmit(e) {
     e.preventDefault()
+    if (form.role === 'department' && !form.department_id) {
+      setErrors({ department_id: ['Choose the department this account belongs to.'] })
+      return
+    }
     setErrors({})
+    if (!(await confirm(question()))) return
     setSubmitting(true)
     try {
       const payload = {
@@ -81,14 +99,14 @@ export default function UserFormDialog({ open, user, onClose, onSaved }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 md:p-6">
-      <div className="fixed inset-0 bg-black/40" onClick={onClose}></div>
+      <div className="fixed inset-0 bg-black/40" onClick={close}></div>
 
       <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col">
         <header className="px-6 py-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">{user ? 'Edit account' : 'New account'}</h2>
         </header>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
+        <form id="user-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
           <Field label="Full name" htmlFor="user-name" error={errors.name?.[0]}>
             <input
               id="user-name"
@@ -184,14 +202,14 @@ export default function UserFormDialog({ open, user, onClose, onSaved }) {
         <footer className="px-6 py-3 border-t border-gray-200 flex items-center justify-end gap-2">
           <button
             type="button"
-            onClick={onClose}
+            onClick={close}
             className="text-sm text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg transition"
           >
             Cancel
           </button>
           <button
             type="submit"
-            onClick={handleSubmit}
+            form="user-form"
             disabled={submitting || (form.role === 'department' && form.department_id === NEW_DEPARTMENT)}
             className="text-sm bg-neu-green hover:bg-neu-green-dark text-white px-4 py-2 rounded-lg font-medium transition disabled:opacity-60"
           >

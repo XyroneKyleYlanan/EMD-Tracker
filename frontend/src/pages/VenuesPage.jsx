@@ -105,17 +105,19 @@ export default function VenuesPage() {
           {groups.map(({ building, venues }) => (
             (building || venues.length > 0) && (
               <section key={building?.id ?? 'none'} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-gray-200" style={{ backgroundColor: building?.color || NO_BUILDING_COLOR }}>
-                  <div className="font-semibold text-gray-900">
-                    {building ? building.name : 'No building'}
-                    <span className="ml-2 text-xs font-normal text-gray-800">
+                <header className="flex items-center justify-between gap-3 px-4 py-2.5 bg-gray-50 border-b border-gray-200">
+                  <div className="min-w-0 flex items-center gap-2.5">
+                    {/* The color of this building's rows on the Schedule. */}
+                    <span className="h-4 w-4 rounded flex-shrink-0 border border-black/10" style={{ backgroundColor: building?.color || NO_BUILDING_COLOR }} />
+                    <h2 className="text-sm font-semibold text-gray-900 truncate">{building ? building.name : 'No building'}</h2>
+                    <span className="text-xs text-gray-500 flex-shrink-0">
                       {venues.length} venue{venues.length === 1 ? '' : 's'}
                     </span>
                   </div>
                   {building && (
                     <div className="flex items-center gap-1">
-                      <RowButton onColor onClick={() => setDialog({ type: 'building', item: building })}>Edit</RowButton>
-                      <RowButton onColor danger onClick={() => deleteBuilding(building)}>Remove</RowButton>
+                      <RowButton onClick={() => setDialog({ type: 'building', item: building })}>Edit</RowButton>
+                      <RowButton danger onClick={() => deleteBuilding(building)}>Remove</RowButton>
                     </div>
                   )}
                 </header>
@@ -132,14 +134,7 @@ export default function VenuesPage() {
                         <div className="flex items-center gap-1 flex-shrink-0">
                           <RowButton onClick={() => setDialog({ type: 'venue', item: v })}>Edit</RowButton>
                           <RowButton onClick={() => setDialog({ type: 'merge', item: v })}>Merge</RowButton>
-                          <RowButton
-                            danger
-                            disabled={v.events_count > 0}
-                            title={v.events_count > 0 ? 'Used by events. Merge it into another venue instead.' : undefined}
-                            onClick={() => deleteVenue(v)}
-                          >
-                            Delete
-                          </RowButton>
+                          {v.events_count === 0 && <RowButton danger onClick={() => deleteVenue(v)}>Delete</RowButton>}
                         </div>
                       </li>
                     ))}
@@ -255,12 +250,14 @@ function VenueDialog({ venue, buildings, onClose, onSaved }) {
 
 function MergeDialog({ venue, venues, onClose, onSaved }) {
   const others = venues.filter((v) => v.id !== venue.id)
+  const confirm = useConfirm()
   const [intoId, setIntoId] = useState('')
   const [error, setError] = useState(null)
   const target = others.find((v) => String(v.id) === intoId)
 
   async function submit(e) {
     e.preventDefault()
+    if (!(await confirm({ title: `Merge ${venue.name} into ${target.name}?`, message: 'This can\'t be undone.', action: 'Merge' }))) return
     try {
       const res = await api.post(`/venues/${venue.id}/merge`, { into_id: Number(intoId) })
       onSaved(`Merged into "${target.name}". ${res.data.moved} event(s) moved.`)
