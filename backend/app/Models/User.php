@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -15,11 +16,14 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    public const ROLES = ['admin', 'officer', 'staff', 'department'];
+
     protected $fillable = [
         'name',
         'email',
         'password',
         'role',
+        'department_id',
         'is_active',
     ];
 
@@ -50,6 +54,26 @@ class User extends Authenticatable
     public function isStaff(): bool
     {
         return $this->role === 'staff';
+    }
+
+    // An account from another department: it books venues and never sees the EMD's own work.
+    public function isDepartment(): bool
+    {
+        return $this->role === 'department';
+    }
+
+    // What the app needs to know about the signed-in account, or one in the list.
+    public function profile(): array
+    {
+        return [
+            ...$this->only(['id', 'name', 'email', 'role', 'is_active']),
+            'department' => $this->department?->only(['id', 'name', 'short_name']),
+        ];
+    }
+
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
     }
 
     /**

@@ -157,19 +157,8 @@ class ScheduleTest extends TestCase
             'event_date' => today()->addDays(3)->toDateString(),
         ])->assertCreated()->assertJsonPath('event.location', 'SOM Building 504–507');
 
-        $row = collect($this->getJson('/api/schedule')->json('events'))->firstWhere('name', 'Team Building');
+        $row = collect($this->getJson('/api/schedule?year='.today()->addDays(3)->year)->json('events'))->firstWhere('name', 'Team Building');
         $this->assertSame('#B6D7A8', $row['building']['color']);
         $this->assertSame(Venue::count(), count($this->getJson('/api/venues')->json('venues')));
-    }
-
-    public function test_department_suggestions_list_each_department_once(): void
-    {
-        Event::factory()->scheduleOnly()->create(['department' => 'CAS']);
-        Event::factory()->scheduleOnly()->create(['department' => 'CAS']);
-        Event::factory()->scheduleOnly()->create(['department' => 'CBA']);
-
-        Sanctum::actingAs(User::factory()->admin()->create());
-
-        $this->getJson('/api/departments')->assertOk()->assertExactJson(['departments' => ['CAS', 'CBA']]);
     }
 }

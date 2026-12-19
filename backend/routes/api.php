@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BuildingController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DepartmentController;
 use App\Http\Controllers\Api\DocumentController;
 use App\Http\Controllers\Api\EventController;
 use App\Http\Controllers\Api\ReportController;
@@ -32,18 +33,23 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:admin,officer')->get('/dashboard/officer', [DashboardController::class, 'officer']);
     Route::middleware('role:staff')->get('/dashboard/staff', [DashboardController::class, 'staff']);
 
-    Route::get('/events', [EventController::class, 'index']);
-    Route::get('/events/{event}', [EventController::class, 'show']);
-    Route::get('/events/{event}/tasks', [TaskController::class, 'index']);
-    Route::get('/events/{event}/documents', [DocumentController::class, 'index']);
-    Route::get('/events/{event}/report', [ReportController::class, 'event']);
-    Route::get('/documents/{document}/download', [DocumentController::class, 'download']);
-
+    // Everyone signed in, other departments included. The schedule gives them a short version.
     Route::get('/schedule', [ScheduleController::class, 'index']);
     Route::get('/venues', [VenueController::class, 'index']);
+    Route::get('/departments', [DepartmentController::class, 'index']);
 
-    Route::get('/my-tasks', [TaskController::class, 'myTasks']);
-    Route::patch('/tasks/{task}/status', [TaskController::class, 'updateStatus']);
+    // The EMD only: its events, tasks, files and reports are never open to other departments.
+    Route::middleware('role:admin,officer,staff')->group(function () {
+        Route::get('/events', [EventController::class, 'index']);
+        Route::get('/events/{event}', [EventController::class, 'show']);
+        Route::get('/events/{event}/tasks', [TaskController::class, 'index']);
+        Route::get('/events/{event}/documents', [DocumentController::class, 'index']);
+        Route::get('/events/{event}/report', [ReportController::class, 'event']);
+        Route::get('/documents/{document}/download', [DocumentController::class, 'download']);
+
+        Route::get('/my-tasks', [TaskController::class, 'myTasks']);
+        Route::patch('/tasks/{task}/status', [TaskController::class, 'updateStatus']);
+    });
 
     Route::middleware('role:admin,officer')->group(function () {
         Route::get('/analytics', [AnalyticsController::class, 'index']);
@@ -65,7 +71,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/events/{event}', [EventController::class, 'update']);
         Route::patch('/events/{event}', [EventController::class, 'update']);
         Route::delete('/events/{event}', [EventController::class, 'destroy']);
-        Route::get('/departments', [EventController::class, 'departments']);
+        Route::post('/departments', [DepartmentController::class, 'store']);
+        Route::put('/departments/{department}', [DepartmentController::class, 'update']);
+        Route::delete('/departments/{department}', [DepartmentController::class, 'destroy']);
+        Route::post('/departments/{department}/merge', [DepartmentController::class, 'merge']);
         Route::get('/event-clashes', [EventController::class, 'clashes']);
         Route::post('/venues', [VenueController::class, 'store']);
         Route::put('/venues/{venue}', [VenueController::class, 'update']);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useEscapeKey } from '../lib/useEscapeKey'
+import { useDropdown } from '../lib/useDropdown'
 import { ChevronDownIcon, FilterIcon } from './icons'
 
 const PANEL_WIDTH = 256
@@ -11,35 +11,7 @@ const LONG_LIST = 8
  * drawn over the page (not inside the table, which would cut it off).
  */
 export default function ColumnFilter({ label, choices, selected, onChange }) {
-  const [place, setPlace] = useState(null)
-  const buttonRef = useRef(null)
-  const panelRef = useRef(null)
-  const open = place !== null
-
-  function toggle() {
-    if (open) return setPlace(null)
-    const box = buttonRef.current.getBoundingClientRect()
-    setPlace({ top: box.bottom + 4, left: Math.max(8, Math.min(box.left, window.innerWidth - PANEL_WIDTH - 8)) })
-  }
-
-  useEscapeKey(() => { setPlace(null); buttonRef.current?.focus() }, open)
-
-  useEffect(() => {
-    if (!open) return
-    const inside = (target) => panelRef.current?.contains(target) || buttonRef.current?.contains(target)
-    const closeOutside = (e) => { if (!inside(e.target)) setPlace(null) }
-    const close = () => setPlace(null)
-    document.addEventListener('mousedown', closeOutside)
-    // The panel doesn't follow the header, so it closes when the page or table moves.
-    window.addEventListener('scroll', closeOutside, true)
-    window.addEventListener('resize', close)
-    return () => {
-      document.removeEventListener('mousedown', closeOutside)
-      window.removeEventListener('scroll', closeOutside, true)
-      window.removeEventListener('resize', close)
-    }
-  }, [open])
-
+  const { open, place, show, close, buttonRef, panelRef } = useDropdown({ minWidth: PANEL_WIDTH })
   const active = selected.length > 0
 
   return (
@@ -47,7 +19,7 @@ export default function ColumnFilter({ label, choices, selected, onChange }) {
       <button
         ref={buttonRef}
         type="button"
-        onClick={toggle}
+        onClick={() => (open ? close() : show())}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={`Filter by ${label}${active ? `, ${selected.length} chosen` : ''}`}
@@ -66,7 +38,7 @@ export default function ColumnFilter({ label, choices, selected, onChange }) {
           ref={panelRef}
           role="dialog"
           aria-label={`Filter by ${label}`}
-          style={{ top: place.top, left: place.left, width: PANEL_WIDTH, maxHeight: window.innerHeight - place.top - 12 }}
+          style={place}
           className="fixed z-30 flex flex-col bg-white border border-gray-200 rounded-lg shadow-lg"
         >
           <FilterChoices choices={choices} selected={selected} onChange={onChange} autoFocus />
@@ -117,7 +89,7 @@ export function FilterChoices({ choices, selected, onChange, autoFocus = false }
               type="checkbox"
               checked={selected.includes(value)}
               onChange={() => toggle(value)}
-              className="w-4 h-4 flex-shrink-0 accent-neu-green"
+              className="w-4 h-4 flex-shrink-0"
             />
             <span className="min-w-0 break-words">{label}</span>
           </label>

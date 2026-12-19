@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Department;
 use App\Models\Event;
+use App\Models\Venue;
 use App\Services\VenueClashes;
+use App\Services\VenueSlots;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class EventController extends Controller
 {
@@ -48,8 +52,8 @@ class EventController extends Controller
     }
 
     /**
-     * Bookings that would clash with an event before it's saved, so the form
-     * can warn while the date, time and venue are being chosen.
+     * Bookings that already hold a slot, so the form can say it's taken while
+     * the date, time and venue are being chosen.
      */
     public function clashes(Request $request): JsonResponse
     {
@@ -67,7 +71,7 @@ class EventController extends Controller
         $event->status = 'upcoming';
 
         return response()->json([
-            'clashes' => VenueClashes::for($event, $data['ignore'] ?? null)->map(fn (Event $other) => VenueClashes::summary($other)),
+            'clashes' => VenueSlots::conflicts($event, $data['ignore'] ?? null)->map(fn (Event $other) => VenueClashes::summary($other)),
         ]);
     }
 
@@ -75,13 +79,17 @@ class EventController extends Controller
     {
         $data = $this->validateDetails($request);
 
-        $event = Event::create([
+        $event = new Event([
             ...$data,
             'event_type' => $data['event_type'] ?? 'internal',
             'needs_preparation' => $data['needs_preparation'] ?? false,
             'status' => Event::statusForDate($data['event_date'], $data['end_date'] ?? null, $data['end_time'] ?? null),
             'created_by' => $request->user()->id,
         ]);
+        VenueSlots::reserve($event->venue_id, function () use ($event) {
+            VenueSlots::refuseIfTaken($event);
+            $event->save();
+        });
 
         return response()->json(['event' => $this->withSummary($event)], 201);
     }
@@ -90,6 +98,7 @@ class EventController extends Controller
     {
         $data = $this->validateDetails($request, $event);
 
+        $slot = VenueSlots::of($event);
         $from = [$event->event_date->toDateString(), self::time($event->event_time)];
         $event->fill(collect($data)->except(['cancelled', 'rescheduled'])->all());
         $to = [$event->event_date->toDateString(), self::time($event->event_time)];
@@ -110,7 +119,14 @@ class EventController extends Controller
         // event stays cancelled until it's explicitly restored.
         $cancelled = $data['cancelled'] ?? $event->status === 'cancelled';
         $event->status = $cancelled ? 'cancelled' : Event::statusForDate($event->event_date, $event->end_date, $event->end_time);
-        $event->save();
+
+        // Only a new slot is checked, so an older event that already overlaps can still be edited.
+        VenueSlots::reserve($event->venue_id, function () use ($event, $slot) {
+            if (VenueSlots::of($event) !== $slot) {
+                VenueSlots::refuseIfTaken($event);
+            }
+            $event->save();
+        });
 
         return response()->json(['event' => $this->withSummary($event)]);
     }
@@ -127,20 +143,6 @@ class EventController extends Controller
         return response()->json(['message' => 'Event deleted.']);
     }
 
-    /**
-     * Department names used so far, for suggestions in the event form.
-     */
-    public function departments(): JsonResponse
-    {
-        $departments = Event::whereNotNull('department')
-            ->where('department', '!=', '')
-            ->distinct()
-            ->orderBy('department')
-            ->pluck('department');
-
-        return response()->json(['departments' => $departments]);
-    }
-
     private function validateDetails(Request $request, ?Event $event = null): array
     {
         $creating = $event === null;
@@ -151,10 +153,11 @@ class EventController extends Controller
         $endDate = $request->exists('end_date') ? $request->input('end_date') : $event?->end_date?->toDateString();
         $singleDay = ! $endDate || $endDate === $startDate;
 
-        return $request->validate([
+        $data = $request->validate([
             'name' => [$required, 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'department' => ['nullable', 'string', 'max:255'],
+            'department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $event?->department_id))],
             'event_type' => ['sometimes', Rule::in(['internal', 'external'])],
             'venue_id' => ['nullable', 'integer', 'exists:venues,id'],
             'venue_details' => ['nullable', 'string', 'max:255', Rule::requiredIf($creating && ! $request->filled('venue_id'))],
@@ -173,6 +176,35 @@ class EventController extends Controller
             'end_date.after_or_equal' => 'The end date can\'t be before the start date.',
             'end_time.after' => 'The end time must be after the start time.',
         ]);
+
+        // From the list, the department's own name is used; typed text means it isn't on the list.
+        if (isset($data['department_id'])) {
+            $data['department'] = Department::find($data['department_id'])->label();
+        } elseif (array_key_exists('department', $data)) {
+            $data['department_id'] = null;
+        }
+
+        $this->refuseTypedVenue($data, $event);
+
+        return $data;
+    }
+
+    // A typed place can't be checked for overlaps, so one that's really a venue has to be chosen from the list.
+    private function refuseTypedVenue(array $data, ?Event $event): void
+    {
+        $venueId = array_key_exists('venue_id', $data) ? $data['venue_id'] : $event?->venue_id;
+        $typed = VenueClashes::room($data['venue_details'] ?? null);
+        $unchanged = $event && ! $event->venue_id && $typed === VenueClashes::room($event->venue_details);
+        if ($venueId || $typed === '' || $unchanged) {
+            return;
+        }
+
+        $venue = Venue::pluck('name')->first(fn (string $name) => VenueClashes::room($name) === $typed);
+        if ($venue) {
+            throw ValidationException::withMessages([
+                'venue_details' => "{$venue} is on the venue list. Choose it there, so double bookings are caught.",
+            ]);
+        }
     }
 
     // "09:00" and "09:00:00" are the same time.

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import api from '../lib/api'
 import { downloadFile } from '../lib/download'
 import { useAuth } from '../contexts/auth'
+import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
 import EventDetailDrawer from '../components/EventDetailDrawer'
 import EventFormDialog from '../components/EventFormDialog'
@@ -11,18 +12,25 @@ import EventBadges, { RescheduledNote } from '../components/EventBadges'
 import FilterDialog from '../components/FilterDialog'
 import LoadError from '../components/LoadError'
 import ReadinessBadge from '../components/ReadinessBadge'
+import Select from '../components/Select'
 import { ChevronDownIcon, FilterIcon, SearchIcon } from '../components/icons'
 import { formatDateRange, formatDayMonth, formatMonthYear, formatTimeRange } from '../lib/format'
 import { COLUMNS, choicesFor, matchesFilters, monthFor } from '../lib/scheduleFilters'
 
 const OTHER_COLOR = '#E5E7EB'
+const EMD_ONLY = ['type', 'control', 'remarks']
+const WIDTHS = { date: 'w-32', time: 'w-36', type: 'w-24', department: 'w-32', venue: 'w-36', control: 'w-28', remarks: 'w-36' }
 // The office's schedule sheet: every NEU event of a year, colored by
 // building. Everyone can view it; only the admin adds and edits events.
 export default function SchedulePage() {
   const { user } = useAuth()
   const toast = useToast()
+  const confirm = useConfirm()
   const isAdmin = user.role === 'admin'
   const canExport = isAdmin || user.role === 'officer'
+  // Other departments see what's booked, without the EMD's own columns or event panel.
+  const isDepartment = user.role === 'department'
+  const columns = isDepartment ? COLUMNS.filter(({ key }) => !EMD_ONLY.includes(key)) : COLUMNS
 
   const [year, setYear] = useState(new Date().getFullYear())
   const [data, setData] = useState(null)
@@ -33,6 +41,7 @@ export default function SchedulePage() {
   const [filters, setFilters] = useState({})
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
+  const openEvent = isDepartment ? undefined : setSelectedId
   const [formOpen, setFormOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState(null)
 
@@ -81,7 +90,7 @@ export default function SchedulePage() {
   }
 
   async function handleDelete(event) {
-    if (!window.confirm(`Delete event "${event.name}"? This cannot be undone.`)) return
+    if (!(await confirm({ title: 'Delete this event?', message: `"${event.name}" and its tasks and files will be deleted. This can't be undone.`, action: 'Delete' }))) return
     try {
       await api.delete(`/events/${event.id}`)
       toast.success(`Event "${event.name}" deleted.`)
@@ -137,7 +146,7 @@ export default function SchedulePage() {
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold text-gray-900">Schedule</h1>
           <p className="text-sm text-gray-500 mt-1">
-            Every NEU event and venue booking{!isAdmin && ' · View only'}
+            Every NEU event and venue booking{!isAdmin && !isDepartment && ' · View only'}
           </p>
         </div>
         {canExport && (
@@ -164,17 +173,14 @@ export default function SchedulePage() {
       </div>
 
       <div className="flex items-center gap-2 mb-4">
-        <div className="relative flex-shrink-0">
-          <select
-            value={year}
-            onChange={(e) => chooseYear(Number(e.target.value))}
-            aria-label="Year"
-            className="appearance-none pl-3.5 pr-9 py-2.5 border border-gray-300 rounded-lg bg-white text-sm font-medium text-gray-900 cursor-pointer focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent"
-          >
-            {years.map((y) => <option key={y} value={y}>{y}</option>)}
-          </select>
-          <ChevronDownIcon width={14} height={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500" />
-        </div>
+        <Select
+          label="Year"
+          value={year}
+          onChange={chooseYear}
+          options={years.map((y) => ({ value: y, label: String(y) }))}
+          minWidth={112}
+          className="flex-shrink-0 w-24 px-3.5 py-2.5 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 text-sm font-medium text-gray-900"
+        />
 
         <div className="relative flex-1 min-w-0 md:max-w-sm">
           <SearchIcon width={16} height={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
@@ -216,25 +222,18 @@ export default function SchedulePage() {
           <div className="md:hidden space-y-5">
             {filtered && <ShownCount shown={rows.length} total={allRows.length} onClear={clearAll} />}
             {months.map((month) => (
-              <MonthCards key={month.month} month={month} onOpen={setSelectedId} />
+              <MonthCards key={month.month} month={month} columns={columns} onOpen={openEvent} />
             ))}
           </div>
 
           <div className="hidden md:block bg-white rounded-xl border border-gray-300 overflow-x-auto">
-            <table className="w-full min-w-[1080px] table-fixed text-[13px] border-collapse">
+            <table className={`w-full ${isDepartment ? 'min-w-[760px]' : 'min-w-[1080px]'} table-fixed text-[13px] border-collapse`}>
               <colgroup>
-                <col className="w-32" />
-                <col className="w-36" />
-                <col />
-                <col className="w-24" />
-                <col className="w-32" />
-                <col className="w-36" />
-                <col className="w-28" />
-                <col className="w-36" />
+                {columns.map(({ key }) => <col key={key} className={isDepartment && key === 'venue' ? 'w-56' : WIDTHS[key]} />)}
               </colgroup>
               <thead className="text-gray-700">
                 <tr>
-                  <th colSpan={8} className="relative border-b border-gray-300 px-3 py-2 text-center text-lg font-semibold text-gray-900">
+                  <th colSpan={columns.length} className="relative border-b border-gray-300 px-3 py-2 text-center text-lg font-semibold text-gray-900">
                     {shownYear}
                     {filtered && (
                       <span className="absolute inset-y-0 right-3 flex items-center">
@@ -244,7 +243,7 @@ export default function SchedulePage() {
                   </th>
                 </tr>
                 <tr className="bg-gray-50 text-[11px]">
-                  {COLUMNS.map((column) => (
+                  {columns.map((column) => (
                     <th key={column.key} className="border border-gray-300 p-0">
                       <ColumnFilter
                         label={column.label}
@@ -258,10 +257,10 @@ export default function SchedulePage() {
               </thead>
               <tbody>
                 {months.map((month) => (
-                  <MonthRows key={month.month} month={month} onOpen={setSelectedId} />
+                  <MonthRows key={month.month} month={month} columns={columns} onOpen={openEvent} />
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan={8} className="p-10 text-center text-sm text-gray-500">No events match.</td></tr>
+                  <tr><td colSpan={columns.length} className="p-10 text-center text-sm text-gray-500">No events match.</td></tr>
                 )}
               </tbody>
             </table>
@@ -282,6 +281,7 @@ export default function SchedulePage() {
 
       {filtersOpen && (
         <FilterDialog
+          columns={columns}
           rows={allRows}
           filters={filters}
           onChange={setColumn}
@@ -312,30 +312,35 @@ function ShownCount({ shown, total, onClear }) {
   )
 }
 
-function MonthRows({ month, onOpen }) {
+// What each column shows for an event.
+const CELLS = {
+  date: (row) => <Td key="date" className="font-semibold">{formatDateRange(row.event_date, row.end_date, formatDayMonth)}</Td>,
+  time: (row) => <Td key="time" className="whitespace-nowrap">{formatTimeRange(row.event_time, row.end_time) || <Muted>TBA</Muted>}</Td>,
+  event: (row) => <Td key="event"><EventName row={row} /></Td>,
+  type: (row) => <Td key="type"><EventType type={row.event_type} /></Td>,
+  department: (row) => <Td key="department">{row.department}</Td>,
+  venue: (row) => <Td key="venue">{row.location || <Muted>TBA</Muted>}</Td>,
+  control: (row) => <Td key="control" className="break-words">{row.control_number}</Td>,
+  remarks: (row) => <Td key="remarks"><Remarks text={row.remarks} /></Td>,
+}
+
+function MonthRows({ month, columns, onOpen }) {
   return (
     <>
       <tr>
-        <td colSpan={8} className="border border-gray-300 px-2.5 py-1.5 bg-gray-100 text-xs font-semibold text-gray-700">
+        <td colSpan={columns.length} className="border border-gray-300 px-2.5 py-1.5 bg-gray-100 text-xs font-semibold text-gray-700">
           {month.label} · {month.rows.length} event{month.rows.length === 1 ? '' : 's'}
         </td>
       </tr>
       {month.rows.map((row) => (
         <tr
           key={row.id}
-          onClick={() => onOpen(row.id)}
-          title="Open event details"
-          className="text-gray-900 cursor-pointer hover:brightness-95"
+          onClick={onOpen && (() => onOpen(row.id))}
+          title={onOpen && 'Open event details'}
+          className={`text-gray-900 ${onOpen ? 'cursor-pointer hover:brightness-95' : ''}`}
           style={{ backgroundColor: row.building?.color || OTHER_COLOR }}
         >
-          <Td className="font-semibold">{formatDateRange(row.event_date, row.end_date, formatDayMonth)}</Td>
-          <Td className="whitespace-nowrap">{formatTimeRange(row.event_time, row.end_time) || <Muted>TBA</Muted>}</Td>
-          <Td><EventName row={row} /></Td>
-          <Td><EventType type={row.event_type} /></Td>
-          <Td>{row.department}</Td>
-          <Td>{row.location || <Muted>TBA</Muted>}</Td>
-          <Td className="break-words">{row.control_number}</Td>
-          <Td><Remarks text={row.remarks} /></Td>
+          {columns.map(({ key }) => CELLS[key](row))}
         </tr>
       ))}
     </>
@@ -450,7 +455,8 @@ function Muted({ children }) {
   return <span className="text-gray-800 italic">{children}</span>
 }
 
-function MonthCards({ month, onOpen }) {
+function MonthCards({ month, columns, onOpen }) {
+  const showType = columns.some(({ key }) => key === 'type')
   return (
     <section>
       <h2 className="text-sm font-semibold text-gray-900 mb-2">
@@ -462,7 +468,8 @@ function MonthCards({ month, onOpen }) {
             <button
               key={row.id}
               type="button"
-              onClick={() => onOpen(row.id)}
+              onClick={onOpen && (() => onOpen(row.id))}
+              disabled={!onOpen}
               className="block w-full text-left rounded-lg border border-black/10 px-3 py-2.5 text-sm text-gray-900"
               style={{ backgroundColor: row.building?.color || OTHER_COLOR }}
             >
@@ -475,7 +482,7 @@ function MonthCards({ month, onOpen }) {
               <div className="text-xs mt-0.5">
                 {row.location || 'Venue TBA'}{row.department ? ` · ${row.department}` : ''}
               </div>
-              <div className="text-xs mt-1"><EventType type={row.event_type} /></div>
+              {showType && <div className="text-xs mt-1"><EventType type={row.event_type} /></div>}
               {row.remarks && <div className="text-xs mt-1 italic line-clamp-2 break-words">{row.remarks}</div>}
             </button>
           )

@@ -64,6 +64,12 @@ export const FilterIcon = (props) => (
   </svg>
 )
 
+export const CheckIcon = (props) => (
+  <svg {...baseProps} strokeWidth={2.25} {...props}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+)
+
 export const ChevronDownIcon = (props) => (
   <svg {...baseProps} {...props}>
     <path d="M6 9l6 6 6-6" />

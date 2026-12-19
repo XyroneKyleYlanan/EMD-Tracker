@@ -78,6 +78,7 @@ class ScheduleImport
                 $this->importSheet($sheet);
             }
             $this->linkReschedules();
+            $this->removeDoubleBookings();
             $dryRun ? DB::rollBack() : DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -243,6 +244,24 @@ class ScheduleImport
         }
 
         return $columns;
+    }
+
+    /**
+     * An upcoming row whose venue is already taken isn't imported; it's listed
+     * for review instead. The row that came first keeps the slot. This runs
+     * after the reschedules, since an event's old date no longer holds a venue.
+     */
+    private function removeDoubleBookings(): void
+    {
+        foreach (Event::whereIn('id', array_keys($this->rows))->where('status', 'upcoming')->orderBy('id')->get() as $event) {
+            $taken = VenueSlots::conflicts($event)->first(fn (Event $other) => ! isset($this->rows[$other->id]) || $other->id < $event->id);
+            if ($taken) {
+                $this->flagEvent($event, "Not imported: {$taken->venue->name} is already booked at that time ({$taken->name})");
+                $event->delete();
+                $this->report['imported']--;
+                $this->report['skipped']++;
+            }
+        }
     }
 
     /**

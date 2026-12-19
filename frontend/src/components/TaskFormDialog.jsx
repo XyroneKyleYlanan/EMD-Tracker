@@ -1,9 +1,21 @@
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
 import { formatDateCompact } from '../lib/format'
+import { ROLE_LABELS } from '../lib/roles'
 import { useEscapeKey } from '../lib/useEscapeKey'
+import Select from './Select'
 
-const ROLE_LABELS = { admin: 'Administrator', officer: 'Officer', staff: 'Staff' }
+const PRIORITIES = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+]
+
+const STATUSES = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'done', label: 'Done' },
+]
 
 const EMPTY = {
   name: '',
@@ -23,7 +35,7 @@ export default function TaskFormDialog({ open, eventId, eventLastDay, task, onCl
         due_date: task.due_date ? task.due_date.slice(0, 10) : '',
         status: task.status || 'pending',
         priority: task.priority || 'medium',
-        assigned_to: task.assigned_to || '',
+        assigned_to: task.assigned_to ? String(task.assigned_to) : '',
       }
     : EMPTY)
   const [staff, setStaff] = useState([])
@@ -43,7 +55,7 @@ export default function TaskFormDialog({ open, eventId, eventLastDay, task, onCl
   if (!open) return null
 
   // Active staff, plus the current assignee even if they were deactivated since.
-  const staffOptions = staff.filter((u) => u.is_active || u.id === task?.assigned_to)
+  const staffOptions = staff.filter((u) => u.role !== 'department' && (u.is_active || u.id === task?.assigned_to))
 
   function update(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -123,45 +135,26 @@ export default function TaskFormDialog({ open, eventId, eventLastDay, task, onCl
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Priority" htmlFor="task-priority" error={errors.priority?.[0]}>
-              <select
-                id="task-priority"
-                value={form.priority}
-                onChange={(e) => update('priority', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent"
-              >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-              </select>
+              <Select id="task-priority" value={form.priority} onChange={(value) => update('priority', value)} options={PRIORITIES} />
             </Field>
             <Field label="Status" htmlFor="task-status" error={errors.status?.[0]}>
-              <select
-                id="task-status"
-                value={form.status}
-                onChange={(e) => update('status', e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent"
-              >
-                <option value="pending">Pending</option>
-                <option value="in_progress">In progress</option>
-                <option value="done">Done</option>
-              </select>
+              <Select id="task-status" value={form.status} onChange={(value) => update('status', value)} options={STATUSES} />
             </Field>
           </div>
 
           <Field label="Assigned to" htmlFor="task-assignee" optional error={errors.assigned_to?.[0]}>
-            <select
+            <Select
               id="task-assignee"
               value={form.assigned_to}
-              onChange={(e) => update('assigned_to', e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent"
-            >
-              <option value="">— Unassigned —</option>
-              {staffOptions.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}{u.role === 'staff' ? '' : ` (${ROLE_LABELS[u.role]})`}{u.is_active ? '' : ' (deactivated)'}
-                </option>
-              ))}
-            </select>
+              onChange={(value) => update('assigned_to', value)}
+              options={[
+                { value: '', label: 'Unassigned' },
+                ...staffOptions.map((u) => ({
+                  value: String(u.id),
+                  label: `${u.name}${u.role === 'staff' ? '' : ` (${ROLE_LABELS[u.role]})`}${u.is_active ? '' : ' (deactivated)'}`,
+                })),
+              ]}
+            />
           </Field>
 
           {errors._ && (

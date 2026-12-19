@@ -13,11 +13,11 @@ class UserController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $users = User::query()
+        $users = User::with('department:id,name,short_name')
             ->when($request->filled('role'), fn ($q) => $q->where('role', $request->role))
             ->when($request->filled('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')))
             ->orderBy('name')
-            ->get(['id', 'name', 'email', 'role', 'is_active', 'created_at']);
+            ->get(['id', 'name', 'email', 'role', 'department_id', 'is_active', 'created_at']);
 
         return response()->json(['users' => $users]);
     }
@@ -28,27 +28,29 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
-            'role' => ['required', Rule::in(['admin', 'officer', 'staff'])],
-        ]);
+            'role' => ['required', Rule::in(User::ROLES)],
+            'department_id' => $this->departmentRules($request->input('role')),
+        ], $this->messages());
 
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
             'role' => $data['role'],
+            'department_id' => $data['role'] === 'department' ? $data['department_id'] : null,
             'is_active' => true,
             'email_verified_at' => now(),
         ]);
 
         return response()->json([
-            'user' => $user->only(['id', 'name', 'email', 'role', 'is_active']),
+            'user' => $user->profile(),
         ], 201);
     }
 
     public function show(User $user): JsonResponse
     {
         return response()->json([
-            'user' => $user->only(['id', 'name', 'email', 'role', 'is_active', 'created_at']),
+            'user' => [...$user->profile(), 'created_at' => $user->created_at],
         ]);
     }
 
@@ -57,10 +59,14 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'email' => ['sometimes', 'email', Rule::unique('users', 'email')->ignore($user->id)],
-            'role' => ['sometimes', Rule::in(['admin', 'officer', 'staff'])],
+            'role' => ['sometimes', Rule::in(User::ROLES)],
+            'department_id' => $this->departmentRules($role = $request->input('role', $user->role), $user),
             'is_active' => ['sometimes', 'boolean'],
             'password' => ['sometimes', 'string', 'min:8'],
-        ]);
+        ], $this->messages());
+        if ($role !== 'department') {
+            $data['department_id'] = null;
+        }
 
         // Keeps at least one active admin: the acting admin can't lock themselves out.
         if ($user->id === $request->user()->id) {
@@ -85,7 +91,7 @@ class UserController extends Controller
         }
 
         return response()->json([
-            'user' => $user->fresh()->only(['id', 'name', 'email', 'role', 'is_active']),
+            'user' => $user->fresh()->profile(),
         ]);
     }
 
@@ -99,5 +105,25 @@ class UserController extends Controller
         $user->tokens()->delete();
 
         return response()->json(['message' => 'User deactivated.']);
+    }
+
+    // Required for a department account, unless it already has one that isn't being changed.
+    private function departmentRules(?string $role, ?User $user = null): array
+    {
+        return [
+            $user?->department_id ? 'sometimes' : Rule::requiredIf($role === 'department'),
+            $role === 'department' ? 'required' : 'nullable',
+            'integer',
+            // The one it already has stays valid, even if it was hidden since.
+            Rule::exists('departments', 'id')->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $user?->department_id)),
+        ];
+    }
+
+    private function messages(): array
+    {
+        return [
+            'department_id.required' => 'Choose the department this account belongs to.',
+            'department_id.exists' => 'Choose a department from the list.',
+        ];
     }
 }

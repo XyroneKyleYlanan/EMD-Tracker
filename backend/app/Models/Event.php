@@ -21,6 +21,7 @@ class Event extends Model
         'name',
         'description',
         'department',
+        'department_id',
         'event_type',
         'venue_id',
         'venue_details',

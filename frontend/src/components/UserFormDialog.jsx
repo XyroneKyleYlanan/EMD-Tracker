@@ -1,15 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import api from '../lib/api'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { useAuth } from '../contexts/auth'
 import { useToast } from '../contexts/toast'
 import PasswordInput from './PasswordInput'
+import Select from './Select'
+
+const ROLES = [
+  { value: 'staff', label: 'Staff' },
+  { value: 'officer', label: 'Officer' },
+  { value: 'admin', label: 'Administrator' },
+  { value: 'department', label: 'Department (books venues only)' },
+]
 
 const EMPTY = {
   name: '',
   email: '',
   password: '',
   role: 'staff',
+  department_id: '',
   is_active: true,
 }
 
@@ -24,11 +33,17 @@ export default function UserFormDialog({ open, user, onClose, onSaved }) {
         email: user.email || '',
         password: '',
         role: user.role || 'staff',
+        department_id: user.department ? String(user.department.id) : '',
         is_active: user.is_active ?? true,
       }
     : EMPTY)
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
+
+  const [departments, setDepartments] = useState([])
+  useEffect(() => {
+    api.get('/departments').then((res) => setDepartments(res.data.departments)).catch(() => {})
+  }, [])
 
   useEscapeKey(onClose, open)
 
@@ -47,6 +62,7 @@ export default function UserFormDialog({ open, user, onClose, onSaved }) {
         name: form.name,
         email: form.email,
         role: form.role,
+        department_id: form.role === 'department' && form.department_id ? Number(form.department_id) : null,
       }
       if (user) {
         payload.is_active = form.is_active
@@ -125,18 +141,28 @@ export default function UserFormDialog({ open, user, onClose, onSaved }) {
             error={errors.role?.[0]}
             hint={isSelf ? 'You cannot change your own role.' : undefined}
           >
-            <select
+            <Select
               id="user-role"
               value={form.role}
-              onChange={(e) => update('role', e.target.value)}
+              onChange={(value) => update('role', value)}
               disabled={isSelf}
-              className="disabled:bg-gray-100 disabled:text-gray-500 w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent"
-            >
-              <option value="staff">Staff</option>
-              <option value="officer">Officer</option>
-              <option value="admin">Administrator</option>
-            </select>
+              options={ROLES}
+            />
           </Field>
+
+          {form.role === 'department' && (
+            <Field label="Department" htmlFor="user-department" error={errors.department_id?.[0]}>
+              <Select
+                id="user-department"
+                value={form.department_id}
+                onChange={(value) => update('department_id', value)}
+                placeholder="Choose a department…"
+                options={departments
+                  .filter((d) => d.is_active || d.id === user?.department?.id)
+                  .map((d) => ({ value: String(d.id), label: d.name }))}
+              />
+            </Field>
+          )}
 
           {user && (
             <Field

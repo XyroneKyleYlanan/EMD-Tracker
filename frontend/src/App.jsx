@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
+import { ConfirmProvider } from './contexts/ConfirmContext'
 import { ToastProvider } from './contexts/ToastContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import AppLayout from './components/AppLayout'
@@ -13,10 +14,12 @@ import AnalyticsPage from './pages/AnalyticsPage'
 import StaffManagementPage from './pages/StaffManagementPage'
 import SchedulePage from './pages/SchedulePage'
 import VenuesPage from './pages/VenuesPage'
+import DepartmentsPage from './pages/DepartmentsPage'
 
 function App() {
   return (
     <ToastProvider>
+    <ConfirmProvider>
       <AuthProvider>
         <BrowserRouter>
         <ErrorBoundary>
@@ -39,6 +42,7 @@ function App() {
             <Route path="events" element={<EventsPage />} />
             <Route path="schedule" element={<SchedulePage />} />
             <Route path="venues" element={<VenuesPage />} />
+            <Route path="departments" element={<DepartmentsPage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
           </Route>
 
@@ -71,12 +75,25 @@ function App() {
             <Route path="schedule" element={<SchedulePage />} />
           </Route>
 
+          <Route
+            path="/department"
+            element={
+              <ProtectedRoute allowedRoles={['department']}>
+                <AppLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="/department/schedule" replace />} />
+            <Route path="schedule" element={<SchedulePage />} />
+          </Route>
+
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
         </ErrorBoundary>
       </BrowserRouter>
     </AuthProvider>
+    </ConfirmProvider>
     </ToastProvider>
   )
 }

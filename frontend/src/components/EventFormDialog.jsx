@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
 import ClashWarning from './ClashWarning'
+import Select from './Select'
 import TimeInput from './TimeInput'
 import { AlertIcon } from './icons'
 import { formatDayMonth, formatTime } from '../lib/format'
 import { useEscapeKey } from '../lib/useEscapeKey'
 
 const NEW_VENUE = '__new'
+const TYPED = '__typed'
 // Remarks are short notes; the server allows the same length.
 const REMARKS_MAX = 255
 
@@ -14,6 +16,9 @@ const EVENT_TYPES = [
   { value: 'internal', label: 'Internal', hint: 'An NEU event' },
   { value: 'external', label: 'External', hint: 'Organized by an outside group' },
 ]
+
+// The fields that decide which venue and time an event holds.
+const SLOT = ['venue_id', 'venue_details', 'event_date', 'end_date', 'event_time', 'end_time']
 
 function dayAfter(isoDate) {
   const [y, m, d] = isoDate.split('-').map(Number)
@@ -27,6 +32,8 @@ function initialForm(event) {
     description: event?.description || '',
     event_type: event?.event_type || 'internal',
     department: event?.department || '',
+    // Older events can have a typed department that isn't on the list.
+    department_id: event?.department_id ? String(event.department_id) : event?.department ? TYPED : '',
     event_date: event?.event_date || '',
     end_date: event?.end_date || '',
     event_time: event?.event_time?.slice(0, 5) || '',
@@ -118,6 +125,15 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
     }
   }
 
+  // An outside organizer is typed; an NEU department comes from the list, or is typed when it's not on it.
+  const typesDepartment = form.event_type === 'external' || form.department_id === TYPED
+  const listed = !typesDepartment && form.department_id !== ''
+
+  // A taken slot can't be saved. An event that already overlapped can still be
+  // edited, as long as its date, time and place stay the same.
+  const slotChanged = !event || event.status === 'cancelled' || SLOT.some((key) => form[key] !== initialForm(event)[key])
+  const blocked = clashes.length > 0 && slotChanged
+
   // Changing when an existing event starts is either a reschedule or a fix.
   // Already-rescheduled events keep their original date either way.
   const moved = !!event && (form.event_date !== event.event_date || form.event_time !== (event.event_time?.slice(0, 5) || ''))
@@ -136,7 +152,8 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
         name: form.name,
         description: form.description || null,
         event_type: form.event_type,
-        department: form.department.trim() || null,
+        department: listed ? null : (typesDepartment && form.department.trim()) || null,
+        department_id: listed ? Number(form.department_id) : null,
         event_date: form.event_date,
         end_date: multiDay && form.end_date ? form.end_date : null,
         event_time: form.event_time || null,
@@ -161,10 +178,12 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
   }
 
   // Venues grouped under their building, like the colors in the schedule.
-  const grouped = buildings
-    .map((b) => ({ label: b.name, venues: venues.filter((v) => v.building_id === b.id) }))
-    .filter((g) => g.venues.length > 0)
-  const unassigned = venues.filter((v) => !v.building_id)
+  const venueOptions = [
+    { value: '', label: 'Other / not listed (type it below)' },
+    ...[...buildings, { id: null, name: 'Other venues' }].flatMap((b) =>
+      venues.filter((v) => (v.building_id ?? null) === b.id).map((v) => ({ value: String(v.id), label: v.name, group: b.name }))),
+    { value: NEW_VENUE, label: '+ Add a new venue…', group: ' ' },
+  ]
   const input = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent'
   // Safari fills empty date/time boxes with today's date and the current time,
   // which look like real values. Gray marks them as "not set yet".
@@ -206,20 +225,35 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
             </div>
           </Field>
 
-          <Field label={form.event_type === 'external' ? 'Organizer' : 'Department'} htmlFor="event-department" error={errors.department?.[0]} optional>
-            <input
-              id="event-department"
-              type="text"
-              list="department-suggestions"
-              value={form.department}
-              onChange={(e) => update('department', e.target.value)}
-              placeholder={form.event_type === 'external' ? "e.g. the organization's name" : 'e.g. CAS, College of Nursing'}
-              className={input}
-            />
-            <datalist id="department-suggestions">
-              {departments.map((d) => <option key={d} value={d} />)}
-            </datalist>
-          </Field>
+          {form.event_type === 'internal' && (
+            <Field label="Department" htmlFor="event-department" error={errors.department_id?.[0]} optional>
+              <Select
+                id="event-department"
+                value={form.department_id}
+                onChange={(value) => update('department_id', value)}
+                options={[
+                  { value: '', label: 'None' },
+                  ...departments
+                    .filter((d) => d.is_active || d.id === event?.department_id)
+                    .map((d) => ({ value: String(d.id), label: d.short_name ? `${d.name} (${d.short_name})` : d.name })),
+                  { value: TYPED, label: 'Other / not listed (type it below)' },
+                ]}
+              />
+            </Field>
+          )}
+
+          {typesDepartment && (
+            <Field label={form.event_type === 'external' ? 'Organizer' : 'Department name'} htmlFor="event-organizer" error={errors.department?.[0]} optional>
+              <input
+                id="event-organizer"
+                type="text"
+                value={form.department}
+                onChange={(e) => update('department', e.target.value)}
+                placeholder={form.event_type === 'external' ? "e.g. the organization's name" : 'e.g. Student Council'}
+                className={input}
+              />
+            </Field>
+          )}
 
           <div>
             <div className="grid grid-cols-2 gap-3">
@@ -286,20 +320,7 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
           </div>
 
           <Field label="Venue" htmlFor="event-venue" error={errors.venue_id?.[0]}>
-            <select id="event-venue" value={form.venue_id} onChange={(e) => update('venue_id', e.target.value)} className={input}>
-              <option value="">Other / not listed (type it below)</option>
-              {grouped.map((g) => (
-                <optgroup key={g.label} label={g.label}>
-                  {g.venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-                </optgroup>
-              ))}
-              {unassigned.length > 0 && (
-                <optgroup label="Other venues">
-                  {unassigned.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-                </optgroup>
-              )}
-              <option value={NEW_VENUE}>+ Add a new venue…</option>
-            </select>
+            <Select id="event-venue" value={form.venue_id} onChange={(value) => update('venue_id', value)} options={venueOptions} />
           </Field>
 
           {form.venue_id === NEW_VENUE && (
@@ -313,15 +334,12 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
                 aria-label="New venue name"
                 className={input}
               />
-              <select
+              <Select
+                label="New venue's building"
                 value={newVenue.building_id}
-                onChange={(e) => setNewVenue((v) => ({ ...v, building_id: e.target.value }))}
-                aria-label="New venue's building"
-                className={input}
-              >
-                <option value="">No building (shows in gray)</option>
-                {buildings.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-              </select>
+                onChange={(value) => setNewVenue((v) => ({ ...v, building_id: value }))}
+                options={[{ value: '', label: 'No building (shows in gray)' }, ...buildings.map((b) => ({ value: String(b.id), label: b.name }))]}
+              />
               {venueError && <div className="text-xs text-rose-600">{venueError}</div>}
               <button
                 type="button"
@@ -352,7 +370,7 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
 
           <ClashWarning
             clashes={clashes}
-            intro={(n) => `This overlaps with ${n === 1 ? 'another booking' : `${n} other bookings`} at this venue. You can still save it.`}
+            intro={() => (blocked ? 'This venue is already booked at that time. Choose another time or venue.' : 'This already overlaps with another booking. Move one of them to fix it.')}
           />
 
           <label className="flex items-start gap-2.5 p-3 bg-emerald-50/60 border border-emerald-100 rounded-lg cursor-pointer">
@@ -412,7 +430,7 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
           {clashes.length > 0 && (
             <span className="mr-auto inline-flex items-center gap-1.5 text-xs font-medium text-violet-700">
               <AlertIcon width={14} height={14} />
-              Overlaps with {clashes.length} booking{clashes.length === 1 ? '' : 's'}
+              {blocked ? 'Already booked at that time' : 'Overlaps with another booking'}
             </span>
           )}
           <button
@@ -425,7 +443,7 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
           <button
             type="submit"
             form="event-form"
-            disabled={submitting || form.venue_id === NEW_VENUE}
+            disabled={submitting || blocked || form.venue_id === NEW_VENUE}
             className="text-sm bg-neu-green hover:bg-neu-green-dark text-white px-4 py-2 rounded-lg font-medium transition disabled:opacity-60"
           >
             {submitting ? 'Saving...' : event ? 'Save changes' : 'Add event'}

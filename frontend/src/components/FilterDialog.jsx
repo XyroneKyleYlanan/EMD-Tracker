@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useEscapeKey } from '../lib/useEscapeKey'
-import { COLUMNS, choicesFor } from '../lib/scheduleFilters'
+import { choicesFor } from '../lib/scheduleFilters'
 import { FilterChoices } from './ColumnFilter'
 import { ChevronDownIcon } from './icons'
 
 // The Schedule's column filters on a phone, one column open at a time.
-export default function FilterDialog({ rows, filters, onChange, onClear, onClose, shown }) {
+export default function FilterDialog({ columns, rows, filters, onChange, onClear, onClose, shown }) {
   const [open, setOpen] = useState(null)
-  const active = COLUMNS.some(({ key }) => filters[key]?.length)
+  const active = columns.some(({ key }) => filters[key]?.length)
   useEscapeKey(onClose)
 
   return (
@@ -21,7 +21,7 @@ export default function FilterDialog({ rows, filters, onChange, onClear, onClose
           )}
         </header>
         <div className="overflow-y-auto divide-y divide-gray-100">
-          {COLUMNS.map((column) => {
+          {columns.map((column) => {
             const selected = filters[column.key] || []
             const isOpen = open === column.key
             return (

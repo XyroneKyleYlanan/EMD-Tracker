@@ -36,7 +36,7 @@ class AuthController extends Controller
 
         return response()->json([
             'token' => $token,
-            'user' => $user->only(['id', 'name', 'email', 'role', 'is_active']),
+            'user' => $user->profile(),
         ]);
     }
 
@@ -50,7 +50,7 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return response()->json([
-            'user' => $request->user()->only(['id', 'name', 'email', 'role', 'is_active']),
+            'user' => $request->user()->profile(),
         ]);
     }
 

@@ -98,6 +98,12 @@
   padding: 3px 6px;
 }
 
+/* Ticks and radio buttons in the app's green, not the browser's blue. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: #0a5c3a;
+}
+
 /* People who ask their device for less motion get none. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

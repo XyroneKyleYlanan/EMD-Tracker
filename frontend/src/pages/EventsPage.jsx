@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from '../lib/api'
 import { useAuth } from '../contexts/auth'
+import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
 import EventCalendarView from '../components/EventCalendarView'
 import EventListView from '../components/EventListView'
@@ -12,6 +13,7 @@ import { CalendarIcon, ChecklistIcon } from '../components/icons'
 export default function EventsPage() {
   const { user } = useAuth()
   const toast = useToast()
+  const confirm = useConfirm()
   // The admin owns event details; officers prepare events from the drawer.
   const canEdit = user.role === 'admin'
   const canDelete = user.role === 'admin'
@@ -79,7 +81,7 @@ export default function EventsPage() {
   }
 
   async function handleDelete(event) {
-    if (!window.confirm(`Delete event "${event.name}"? This cannot be undone.`)) return
+    if (!(await confirm({ title: 'Delete this event?', message: `"${event.name}" and its tasks and files will be deleted. This can't be undone.`, action: 'Delete' }))) return
     try {
       await api.delete(`/events/${event.id}`)
       toast.success(`Event "${event.name}" deleted.`)

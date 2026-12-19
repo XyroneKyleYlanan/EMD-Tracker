@@ -4,6 +4,7 @@ import { downloadFile } from '../lib/download'
 import { isServerUnreachable } from '../lib/errors'
 import { useEscapeKey } from '../lib/useEscapeKey'
 import { useAuth } from '../contexts/auth'
+import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
 import { ReadinessReason } from './ReadinessBadge'
 import EventBadges from './EventBadges'
@@ -28,6 +29,7 @@ function formatBytes(bytes) {
 export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, onChanged, canEdit, canDelete }) {
   const { user } = useAuth()
   const toast = useToast()
+  const confirm = useConfirm()
   const canManageTasks = ['admin', 'officer'].includes(user.role)
   const canManageDocs = ['admin', 'officer'].includes(user.role)
   // Documents are records: officers add them, only the admin deletes them.
@@ -84,7 +86,7 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
   }
 
   async function handleDeleteTask(task) {
-    if (!window.confirm(`Delete task "${task.name}"?`)) return
+    if (!(await confirm({ title: 'Delete this task?', message: task.name, action: 'Delete' }))) return
     try {
       await api.delete(`/tasks/${task.id}`)
       toast.success('Task deleted.')
@@ -142,7 +144,7 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
   }
 
   async function handleDeleteDoc(doc) {
-    if (!window.confirm(`Delete "${doc.file_name}"?`)) return
+    if (!(await confirm({ title: 'Delete this file?', message: doc.file_name, action: 'Delete' }))) return
     try {
       await api.delete(`/documents/${doc.id}`)
       toast.success('Document deleted.')

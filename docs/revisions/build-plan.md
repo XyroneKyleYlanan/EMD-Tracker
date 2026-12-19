@@ -9,7 +9,7 @@
 ## Rules for every task
 
 - Keep the current look: white cards, gray lines, NEU green for what's active. No new colors, no new libraries for the screens.
-- New screens reuse the existing parts (`ReadinessBadge`, `EventFormDialog` fields, `StatCard`, `LoadError`, toasts).
+- New screens reuse the existing parts: `Select` for every dropdown, `Dialog`, `useConfirm` for "are you sure?", `RowButton`, `ReadinessBadge`, `LoadError` and toasts. Never the browser's own dropdown or pop-up.
 - The server decides who can see or do something. Hiding a button is never the only check.
 - Write the failing test first, then the code. `php artisan test`, `./vendor/bin/pint --test` and `npm run lint` pass before a task is done.
 - The app is **EMD Tracker** and the office is the **Events Management Department (EMD)**, as the panel requires. Nothing says EMO.
@@ -60,21 +60,21 @@ Files: `frontend/src/pages/SchedulePage.jsx`, new `frontend/src/components/Colum
 
 ## Part 2: online booking
 
-### B1. Departments and the Department role
+### B1. Departments and the Department role (done)
 - Table `departments`: `name` (unique), `short_name`, `is_active`. New columns `users.department_id` and `events.department_id`, both optional. `users.role` gains `department`.
 - `DepartmentController`: list for everyone signed in; add, rename, merge and hide for the Admin. A small page like Venues.
 - The account form asks for a department when the role is Department, and requires it.
 - Sample departments come from the seeder. Cleaning up the old spellings waits for the office's real data.
 - Tests: only the Admin changes departments; a Department account without a department is refused; merging moves accounts and events.
 
-### B2. Close the office-only pages
+### B2. Close the office-only pages (done)
 - In `routes/api.php`, events, tasks, files, reports and My tasks move behind `role:admin,officer,staff`.
 - `GET /schedule` gives Department accounts only: name, department, venue, dates, times, status.
 - `AssignableMember` refuses Department accounts.
 - Tests: a Department account gets 403 on each office address, and its schedule has no remarks, control numbers, readiness or emails.
 - **This task is finished before any Department account is created.**
 
-### B3. Refuse overlaps
+### B3. Refuse overlaps (done)
 - New service `App\Services\VenueSlots`:
   - `reserve(?int $venueId, Closure $save): mixed` locks the venue's row in a transaction, then runs `$save`
   - `conflicts(Event $slot, ?int $ignoreEvent = null, ?int $ignoreBooking = null): Collection` uses the rules in `VenueClashes`

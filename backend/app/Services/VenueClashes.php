@@ -4,14 +4,14 @@ namespace App\Services;
 
 use App\Models\Event;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Double-booking check. Two bookings clash when they're at the same venue and
  * room (or one of them takes the whole venue), on overlapping days, at
  * overlapping times; an event with no time counts as all day. Cancelled events
  * don't hold the venue, and free-text places can't be compared reliably.
- * It's a warning, not a rule: some overlaps are on purpose, like a rehearsal
- * right before its own event.
+ * VenueSlots refuses to save one.
  */
 class VenueClashes
 {
@@ -59,6 +59,8 @@ class VenueClashes
                 ->orWhere(fn ($single) => $single->whereNull('end_date')->whereDate('event_date', '>=', $start)))
             ->orderBy('event_date')
             ->orderBy('event_time')
+            // While a venue is locked for saving, read what's really there now.
+            ->when(DB::transactionLevel() > 0, fn ($q) => $q->lockForUpdate())
             ->get()
             ->filter(fn (Event $other) => self::between($event, $other))
             ->values();
@@ -110,9 +112,13 @@ class VenueClashes
     // An empty room means the whole venue; otherwise the same room text (ignoring case and spaces).
     private static function sameRoom(?string $a, ?string $b): bool
     {
-        $normal = fn (?string $room) => mb_strtolower(trim(preg_replace('/\s+/', ' ', (string) $room)));
+        return self::room($a) === '' || self::room($b) === '' || self::room($a) === self::room($b);
+    }
 
-        return $normal($a) === '' || $normal($b) === '' || $normal($a) === $normal($b);
+    // The same text whatever the capitals and spaces.
+    public static function room(?string $text): string
+    {
+        return mb_strtolower(trim(preg_replace('/\s+/', ' ', (string) $text)));
     }
 
     // Daily hours in minutes. No time, or hours that run past midnight, count as

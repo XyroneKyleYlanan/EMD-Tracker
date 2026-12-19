@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../lib/api'
-import { useEscapeKey } from '../lib/useEscapeKey'
+import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
+import Dialog, { Field, inputClass } from '../components/Dialog'
 import LoadError from '../components/LoadError'
+import RowButton from '../components/RowButton'
+import Select from '../components/Select'
 
 const NO_BUILDING_COLOR = '#E5E7EB'
 
 // Admin-only: the buildings that color the Schedule, and the venues inside them.
 export default function VenuesPage() {
   const toast = useToast()
+  const confirm = useConfirm()
   const [data, setData] = useState(null)
   const [loadError, setLoadError] = useState(null)
   const [dialog, setDialog] = useState(null) // { type: 'building' | 'venue' | 'merge', item? }
@@ -31,7 +35,11 @@ export default function VenuesPage() {
   }
 
   async function deleteBuilding(building) {
-    if (!window.confirm(`Remove the building "${building.name}"? Its venues stay, but they'll have no building (gray rows).`)) return
+    if (!(await confirm({
+      title: `Remove ${building.name}?`,
+      message: "Its venues stay, but they'll have no building and show in gray.",
+      action: 'Remove',
+    }))) return
     try {
       await api.delete(`/buildings/${building.id}`)
       saved(`Building "${building.name}" removed.`)
@@ -41,7 +49,7 @@ export default function VenuesPage() {
   }
 
   async function deleteVenue(venue) {
-    if (!window.confirm(`Delete the venue "${venue.name}"?`)) return
+    if (!(await confirm({ title: `Delete ${venue.name}?`, action: 'Delete' }))) return
     try {
       await api.delete(`/venues/${venue.id}`)
       saved(`Venue "${venue.name}" deleted.`)
@@ -231,10 +239,12 @@ function VenueDialog({ venue, buildings, onClose, onSaved }) {
         <input id="venue-name" type="text" required value={name} onChange={(e) => setName(e.target.value)} className={inputClass} placeholder="e.g. CEA Auditorium" />
       </Field>
       <Field label="Building" htmlFor="venue-building" error={errors.building_id?.[0]}>
-        <select id="venue-building" value={buildingId} onChange={(e) => setBuildingId(e.target.value)} className={inputClass}>
-          <option value="">No building (shows in gray)</option>
-          {buildings.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-        </select>
+        <Select
+          id="venue-building"
+          value={buildingId}
+          onChange={setBuildingId}
+          options={[{ value: '', label: 'No building (shows in gray)' }, ...buildings.map((b) => ({ value: String(b.id), label: b.name }))]}
+        />
       </Field>
       {venue?.events_count > 0 && (
         <p className="text-xs text-gray-500">Renaming updates all {venue.events_count} event{venue.events_count === 1 ? '' : 's'} at this venue.</p>
@@ -263,10 +273,13 @@ function MergeDialog({ venue, venues, onClose, onSaved }) {
     <Dialog title={`Merge "${venue.name}"`} onClose={onClose} onSubmit={submit} submitLabel="Merge" submitDisabled={!intoId}>
       <p className="text-sm text-gray-600">Use this for duplicates, like &ldquo;UHALL&rdquo; and &ldquo;University Hall&rdquo;.</p>
       <Field label="Merge into" htmlFor="merge-into" error={error}>
-        <select id="merge-into" required value={intoId} onChange={(e) => setIntoId(e.target.value)} className={inputClass}>
-          <option value="">Choose a venue…</option>
-          {others.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-        </select>
+        <Select
+          id="merge-into"
+          value={intoId}
+          onChange={setIntoId}
+          placeholder="Choose a venue…"
+          options={others.map((v) => ({ value: String(v.id), label: v.name }))}
+        />
       </Field>
       {target && (
         <p className="text-sm text-gray-700 p-3 bg-amber-50 border border-amber-200 rounded-lg">
@@ -274,61 +287,5 @@ function MergeDialog({ venue, venues, onClose, onSaved }) {
         </p>
       )}
     </Dialog>
-  )
-}
-
-const inputClass = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent'
-
-function Dialog({ title, onClose, onSubmit, submitLabel, submitDisabled, error, children }) {
-  useEscapeKey(onClose)
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 md:p-6">
-      <div className="fixed inset-0 bg-black/40" onClick={onClose}></div>
-      <form onSubmit={onSubmit} className="relative bg-white rounded-xl shadow-xl w-full max-w-md">
-        <header className="px-6 py-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-        </header>
-        <div className="px-6 py-5 space-y-4">
-          {children}
-          {error && <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-sm text-rose-800">{error}</div>}
-        </div>
-        <footer className="px-6 py-3 border-t border-gray-200 flex items-center justify-end gap-2">
-          <button type="button" onClick={onClose} className="text-sm text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg transition">Cancel</button>
-          <button type="submit" disabled={submitDisabled} className="text-sm bg-neu-green hover:bg-neu-green-dark text-white px-4 py-2 rounded-lg font-medium transition disabled:opacity-50">
-            {submitLabel}
-          </button>
-        </footer>
-      </form>
-    </div>
-  )
-}
-
-function Field({ label, htmlFor, error, children }) {
-  return (
-    <div>
-      <label htmlFor={htmlFor} className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
-      {children}
-      {error && <div className="text-xs text-rose-600 mt-1">{error}</div>}
-    </div>
-  )
-}
-
-// On colored building headers, red text is hard to read, so "Remove" stays dark
-// until hovered. A Delete that can't be used is plain gray, not a faded red.
-function RowButton({ children, danger, onColor, ...props }) {
-  const colors = onColor
-    ? `text-gray-800 hover:bg-white/60 ${danger ? 'hover:text-rose-700' : ''}`
-    : danger
-      ? 'text-rose-700 hover:bg-rose-50 disabled:text-gray-400 disabled:hover:bg-transparent'
-      : 'text-gray-700 hover:bg-black/5'
-  return (
-    <button
-      type="button"
-      {...props}
-      className={`text-xs font-medium px-2 py-1 rounded-md transition disabled:cursor-not-allowed ${colors}`}
-    >
-      {children}
-    </button>
   )
 }

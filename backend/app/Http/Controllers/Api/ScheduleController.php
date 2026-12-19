@@ -8,6 +8,7 @@ use App\Services\ScheduleExport;
 use App\Services\VenueClashes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -16,6 +17,10 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ScheduleController extends Controller
 {
+    private const FOR_DEPARTMENTS = [
+        'id', 'name', 'department', 'event_date', 'end_date', 'event_time', 'end_time', 'location', 'venue', 'building', 'status', 'ongoing',
+    ];
+
     public function index(Request $request): JsonResponse
     {
         $years = Event::pluck('event_date')->map->year->push(today()->year)->unique()->sort()->values();
@@ -52,6 +57,11 @@ class ScheduleController extends Controller
             'readiness' => $e->readiness,
             'needs_preparation' => $e->needs_preparation,
         ]);
+
+        // Other departments see what's booked, not the EMD's own notes and preparation.
+        if ($request->user()->isDepartment()) {
+            $rows = $rows->map(fn (array $row) => Arr::only($row, self::FOR_DEPARTMENTS));
+        }
 
         return response()->json(['year' => $year, 'current_year' => today()->year, 'years' => $years, 'events' => $rows]);
     }

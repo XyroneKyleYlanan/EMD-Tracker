@@ -12,6 +12,7 @@ import {
   TableIcon,
   UsersIcon,
 } from './icons'
+import { ROLE_COLORS, ROLE_LABELS } from '../lib/roles'
 
 const NAV_BY_ROLE = {
   admin: [
@@ -35,18 +36,9 @@ const NAV_BY_ROLE = {
     { to: '/staff/events', label: 'My events', Icon: CalendarIcon },
     { to: '/staff/schedule', label: 'Schedule', Icon: TableIcon },
   ],
-}
-
-const ROLE_LABELS = {
-  admin: 'Administrator',
-  officer: 'Officer',
-  staff: 'Staff',
-}
-
-const ROLE_BADGE = {
-  admin: 'bg-emerald-100 text-emerald-800',
-  officer: 'bg-amber-100 text-amber-800',
-  staff: 'bg-slate-100 text-slate-700',
+  department: [
+    { to: '/department/schedule', label: 'Schedule', Icon: TableIcon },
+  ],
 }
 
 function getInitials(name) {
@@ -92,7 +84,7 @@ export default function AppLayout() {
             >
               <div className="text-right hidden sm:block">
                 <div className="text-sm font-medium text-gray-900 leading-tight">{user.name}</div>
-                <div className={`inline-block px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${ROLE_BADGE[user.role]}`}>
+                <div className={`inline-block px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${ROLE_COLORS[user.role]}`}>
                   {ROLE_LABELS[user.role]}
                 </div>
               </div>

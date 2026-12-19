@@ -84,6 +84,25 @@ class ScheduleImportTest extends TestCase
         }
     }
 
+    public function test_an_upcoming_row_whose_venue_is_taken_is_listed_instead_of_imported(): void
+    {
+        $this->travelTo('2026-08-01');
+        $hall = Venue::create(['name' => 'University Hall']);
+        Event::factory()->create([
+            'name' => 'Already Here', 'venue_id' => $hall->id, 'venue_details' => null,
+            'event_date' => '2026-08-11', 'event_time' => '15:00', 'end_time' => '16:00',
+        ]);
+
+        $result = ScheduleImport::run($this->file);
+
+        $this->assertNull(Event::firstWhere('name', 'CAS OJT Seminar'));
+        $this->assertSame(
+            ['Not imported: University Hall is already booked at that time (Already Here)'],
+            collect($result['review'])->where('event', 'CAS OJT Seminar')->pluck('issue')->all(),
+        );
+        $this->assertSame(8, $result['summary']['imported']);
+    }
+
     public function test_running_it_twice_never_doubles_anything(): void
     {
         ScheduleImport::run($this->file);

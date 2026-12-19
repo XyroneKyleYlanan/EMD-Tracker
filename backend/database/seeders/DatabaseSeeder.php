@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(VenueSeeder::class);
+        $this->call(DepartmentSeeder::class);
         $venue = fn (string $name) => Venue::where('name', $name)->value('id');
 
         $admin = User::create([

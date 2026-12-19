@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import api from '../lib/api'
+import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
 import { formatDateCompact, formatDateLong } from '../lib/format'
 import { useEscapeKey } from '../lib/useEscapeKey'
+import Select from './Select'
 
 const STATUS_OPTIONS = [
   { value: 'pending', label: 'Pending', color: 'bg-slate-100 text-slate-700 border-slate-200' },
@@ -20,8 +22,8 @@ const PRIORITY_COLORS = {
 
 export default function TaskRow({ task, currentUser, onChanged, onEdit, onDelete, showEvent = false, eventStatus }) {
   const toast = useToast()
+  const confirm = useConfirm()
   const [updating, setUpdating] = useState(false)
-  const [selectKey, setSelectKey] = useState(0)
   const [detailOpen, setDetailOpen] = useState(false)
   const isOwner = task.assigned_to === currentUser.id
   const isAdmin = currentUser.role === 'admin'
@@ -39,13 +41,12 @@ export default function TaskRow({ task, currentUser, onChanged, onEdit, onDelete
     if (isEventCompleted && isAdmin) {
       const currentLabel = STATUS_OPTIONS.find((s) => s.value === task.status)?.label || task.status
       const newLabel = STATUS_OPTIONS.find((s) => s.value === newStatus)?.label || newStatus
-      const confirmed = window.confirm(
-        `This task belongs to a completed event. Changing its status will alter historical records.\n\nChange "${task.name}" from ${currentLabel} to ${newLabel}?`
-      )
-      if (!confirmed) {
-        setSelectKey((k) => k + 1)
-        return
-      }
+      const confirmed = await confirm({
+        title: 'Change a completed event?',
+        message: `This changes a past record: "${task.name}" goes from ${currentLabel} to ${newLabel}.`,
+        action: 'Change',
+      })
+      if (!confirmed) return
     }
 
     setUpdating(true)
@@ -97,17 +98,15 @@ export default function TaskRow({ task, currentUser, onChanged, onEdit, onDelete
 
         <div className="flex items-center gap-1 flex-shrink-0">
           {canChangeStatus ? (
-            <select
-              key={selectKey}
+            <Select
+              label="Status"
               value={task.status}
-              onChange={(e) => handleStatusChange(e.target.value)}
+              onChange={handleStatusChange}
+              options={STATUS_OPTIONS}
               disabled={updating}
-              className={`text-xs font-medium rounded-md border px-2 py-1 cursor-pointer focus:outline-none focus:ring-2 focus:ring-neu-green ${statusCfg.color}`}
-            >
-              {STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
+              minWidth={144}
+              className={`text-xs font-medium rounded-md border px-2 py-1 ${statusCfg.color}`}
+            />
           ) : (
             <span
               className={`text-xs font-medium px-2 py-1 rounded-md border ${statusCfg.color}`}

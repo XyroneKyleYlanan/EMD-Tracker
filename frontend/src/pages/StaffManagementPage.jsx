@@ -1,25 +1,17 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import api from '../lib/api'
 import { useAuth } from '../contexts/auth'
+import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
 import LoadError from '../components/LoadError'
 import UserFormDialog from '../components/UserFormDialog'
-
-const ROLE_LABELS = {
-  admin: 'Administrator',
-  officer: 'Officer',
-  staff: 'Staff',
-}
-
-const ROLE_COLORS = {
-  admin: 'bg-emerald-100 text-emerald-800',
-  officer: 'bg-amber-100 text-amber-800',
-  staff: 'bg-slate-100 text-slate-700',
-}
+import { ROLE_COLORS, ROLE_LABELS } from '../lib/roles'
 
 export default function StaffManagementPage() {
   const { user: currentUser } = useAuth()
   const toast = useToast()
+  const confirm = useConfirm()
 
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -67,7 +59,7 @@ export default function StaffManagementPage() {
       toast.error('You cannot deactivate your own account.')
       return
     }
-    if (!window.confirm(`Deactivate ${u.name}? They will no longer be able to log in.`)) return
+    if (!(await confirm({ title: `Deactivate ${u.name}?`, message: 'They will no longer be able to log in.', action: 'Deactivate' }))) return
     try {
       await api.delete(`/users/${u.id}`)
       toast.success(`${u.name} deactivated.`)
@@ -103,6 +95,7 @@ export default function StaffManagementPage() {
     admin: activeUsers.filter((u) => u.role === 'admin').length,
     officer: activeUsers.filter((u) => u.role === 'officer').length,
     staff: activeUsers.filter((u) => u.role === 'staff').length,
+    department: activeUsers.filter((u) => u.role === 'department').length,
   }
 
   return (
@@ -115,15 +108,23 @@ export default function StaffManagementPage() {
               ? 'Accounts for everyone who uses EMD Tracker.'
               : loading && users.length === 0
                 ? ' ' // keeps the line's height until the counts are known
-                : `${counts.deactivated ? `${counts.active} active` : `${counts.total} total`} · ${counts.admin} admin${counts.admin === 1 ? '' : 's'} · ${counts.officer} officer${counts.officer === 1 ? '' : 's'} · ${counts.staff} staff${counts.deactivated ? ` · ${counts.deactivated} deactivated` : ''}`}
+                : `${counts.deactivated ? `${counts.active} active` : `${counts.total} total`} · ${counts.admin} admin${counts.admin === 1 ? '' : 's'} · ${counts.officer} officer${counts.officer === 1 ? '' : 's'} · ${counts.staff} staff${counts.department ? ` · ${counts.department} department${counts.department === 1 ? '' : 's'}` : ''}${counts.deactivated ? ` · ${counts.deactivated} deactivated` : ''}`}
           </p>
         </div>
-        <button
-          onClick={handleNew}
-          className="bg-neu-green hover:bg-neu-green-dark text-white text-sm font-medium px-4 py-2 rounded-lg transition flex-shrink-0"
-        >
-          + Add account
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/admin/departments"
+            className="border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg transition"
+          >
+            Manage departments
+          </Link>
+          <button
+            onClick={handleNew}
+            className="bg-neu-green hover:bg-neu-green-dark text-white text-sm font-medium px-4 py-2 rounded-lg transition flex-shrink-0"
+          >
+            + Add account
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -132,6 +133,7 @@ export default function StaffManagementPage() {
           <FilterBtn active={roleFilter === 'admin'} onClick={() => setRoleFilter('admin')} label="Admin" />
           <FilterBtn active={roleFilter === 'officer'} onClick={() => setRoleFilter('officer')} label="Officer" />
           <FilterBtn active={roleFilter === 'staff'} onClick={() => setRoleFilter('staff')} label="Staff" />
+          <FilterBtn active={roleFilter === 'department'} onClick={() => setRoleFilter('department')} label="Department" />
         </div>
 
         <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1">
@@ -174,11 +176,12 @@ export default function StaffManagementPage() {
                   <span className="text-[11px] font-medium bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-md">You</span>
                 )}
               </div>
-              <div className="text-sm text-gray-600 truncate">{u.email}</div>
+              <div className="min-w-0 text-sm text-gray-600 truncate">{u.email}</div>
               <div>
                 <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-md ${ROLE_COLORS[u.role]}`}>
                   {ROLE_LABELS[u.role]}
                 </span>
+                {u.department && <div className="text-xs text-gray-500 mt-0.5 truncate" title={u.department.name}>{u.department.short_name || u.department.name}</div>}
               </div>
               <div className="text-xs">
                 {u.is_active ? (

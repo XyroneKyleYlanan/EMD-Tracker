@@ -1,8 +1,7 @@
 import { AlertIcon } from './icons'
 import { formatDateRange, formatDayMonth, formatTimeRange } from '../lib/format'
 
-// Other bookings at the same venue and time. A warning, never a block:
-// some overlaps are on purpose, like a rehearsal right before its event.
+// The other bookings that hold a venue at that time.
 export default function ClashWarning({ clashes, intro, className = '' }) {
   if (!clashes?.length) return null
 

@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Building;
 use App\Models\Event;
 use App\Models\Venue;
+use App\Services\VenueSlots;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -83,7 +83,14 @@ class VenueController extends Controller
             'into_id.not_in' => 'Choose a different venue to merge into.',
         ]);
 
-        $moved = DB::transaction(function () use ($venue, $data) {
+        $moved = VenueSlots::reserve($data['into_id'], function () use ($venue, $data) {
+            foreach ($venue->events()->where('status', 'upcoming')->get() as $event) {
+                $event->venue_id = $data['into_id'];
+                if ($taken = VenueSlots::conflicts($event)->first()) {
+                    abort(422, "Merging would double-book {$taken->venue->name}: {$event->name} and {$taken->name} are at the same time. Move one of them first.");
+                }
+            }
+
             $moved = Event::where('venue_id', $venue->id)->update(['venue_id' => $data['into_id']]);
             $venue->delete();
 
