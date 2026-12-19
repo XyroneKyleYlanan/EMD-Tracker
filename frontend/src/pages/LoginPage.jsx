@@ -42,7 +42,7 @@ export default function LoginPage() {
           <img src={`${import.meta.env.BASE_URL}neu-logo.png`} alt="New Era University" className="w-20 h-20 object-contain" />
           <div className="text-center">
             <h1 className="text-2xl font-semibold text-gray-900">EMD Tracker</h1>
-            <p className="text-sm text-gray-500">Events Management Office</p>
+            <p className="text-sm text-gray-500">Events Management Department</p>
             <p className="text-xs text-gray-500 mt-0.5">New Era University</p>
           </div>
         </div>

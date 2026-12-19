@@ -1,7 +1,7 @@
 @echo off
 title EMD Tracker - Setup
 REM Sets up EMD Tracker on the office laptop. Run it once after copying the
-REM EMOTracker folder (right-click, Run as administrator), and again after
+REM EMDTracker folder (right-click, Run as administrator), and again after
 REM copying in a new version. Laragon must be installed, with MySQL running.
 setlocal EnableDelayedExpansion
 set "OFFICE=%~dp0"
@@ -31,11 +31,11 @@ echo        OK
 
 echo  [2/7] Checking the EMD Tracker files...
 if not exist "%BACKEND%\vendor\autoload.php" (
-  echo  The backend\vendor folder is missing. Copy the whole EMOTracker folder again.
+  echo  The backend\vendor folder is missing. Copy the whole EMDTracker folder again.
   goto failed
 )
 if not exist "%BACKEND%\public\app\index.html" (
-  echo  The app's screens, backend\public\app, are missing. Copy the whole EMOTracker folder again.
+  echo  The app's screens, backend\public\app, are missing. Copy the whole EMDTracker folder again.
   goto failed
 )
 echo        OK

@@ -48,7 +48,7 @@ class EventClassifierTest extends TestCase
         $this->assertSame($reason, EventClassifier::reason($event));
     }
 
-    public function test_events_the_emo_does_not_prepare_are_scheduled(): void
+    public function test_events_the_emd_does_not_prepare_are_scheduled(): void
     {
         $event = $this->event(1, []);
         $event->needs_preparation = false;

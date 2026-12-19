@@ -68,7 +68,7 @@ export default function AnalyticsPage() {
       <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold text-gray-900">Analytics</h1>
-          <p className="text-sm text-gray-500 mt-1">How the schedule and the office&apos;s preparation are going.</p>
+          <p className="text-sm text-gray-500 mt-1">How the schedule and the EMD&apos;s preparation are going.</p>
         </div>
 
         <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1 max-w-full overflow-x-auto">
@@ -124,7 +124,7 @@ export default function AnalyticsPage() {
             <MostActiveVenues venues={data.schedule.venues} />
           </section>
 
-          <SectionHeading title="Event preparation" subtitle="Events the office prepares, and how ready they are." className="mt-10" />
+          <SectionHeading title="EMD preparation" subtitle="Events the EMD prepares, and how ready they are." className="mt-10" />
           <section className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
             <StatCard label="Prepared events" value={data.stats.totalEvents} accent="blue" />
             <StatCard label="Total tasks" value={data.stats.totalTasks} accent="slate" />

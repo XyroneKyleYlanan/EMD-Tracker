@@ -23,17 +23,17 @@
   animation: slide-in 0.18s ease-out;
 }
 
-.fc-emo .fc {
+.fc-emd .fc {
   font-family: inherit;
 }
 
-.fc-emo .fc-toolbar-title {
+.fc-emd .fc-toolbar-title {
   font-size: 1.125rem;
   font-weight: 600;
   color: #111827;
 }
 
-.fc-emo .fc-button {
+.fc-emd .fc-button {
   background-color: white !important;
   border-color: #e5e7eb !important;
   color: #374151 !important;
@@ -43,18 +43,18 @@
   font-size: 0.875rem;
 }
 
-.fc-emo .fc-button:hover {
+.fc-emd .fc-button:hover {
   background-color: #f9fafb !important;
 }
 
-.fc-emo .fc-button-primary:not(:disabled).fc-button-active,
-.fc-emo .fc-button-primary:not(:disabled):active {
+.fc-emd .fc-button-primary:not(:disabled).fc-button-active,
+.fc-emd .fc-button-primary:not(:disabled):active {
   background-color: #0a5c3a !important;
   border-color: #0a5c3a !important;
   color: white !important;
 }
 
-.fc-emo .fc-col-header-cell {
+.fc-emd .fc-col-header-cell {
   background-color: #f9fafb;
   font-weight: 600;
   font-size: 0.75rem;
@@ -62,7 +62,7 @@
   padding: 0.5rem 0;
 }
 
-.fc-emo .fc-event {
+.fc-emd .fc-event {
   border-radius: 6px !important;
   border: none !important;
   padding: 0 !important;
@@ -70,12 +70,12 @@
   transition: transform 0.1s, box-shadow 0.1s;
 }
 
-.fc-emo .fc-event:hover {
+.fc-emd .fc-event:hover {
   transform: translateY(-1px);
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
-.fc-emo .fc-daygrid-day-number {
+.fc-emd .fc-daygrid-day-number {
   color: #374151;
   font-weight: 500;
   font-size: 0.875rem;
@@ -83,11 +83,11 @@
 }
 
 /* Today gets a green circle: yellow already means At Risk. */
-.fc-emo .fc-day-today {
+.fc-emd .fc-day-today {
   background-color: transparent !important;
 }
 
-.fc-emo .fc-day-today .fc-daygrid-day-number {
+.fc-emd .fc-day-today .fc-daygrid-day-number {
   background-color: #0a5c3a;
   color: white;
   font-weight: 600;

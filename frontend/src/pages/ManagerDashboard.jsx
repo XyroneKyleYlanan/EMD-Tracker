@@ -85,8 +85,8 @@ export default function ManagerDashboard() {
               {data.needsAttention.length === 0 ? (
                 <Empty>
                   {data.stats.preparedUpcoming === 0
-                    ? 'No events are marked "The office prepares this event" yet. Open an event and add tasks to start tracking its readiness.'
-                    : 'Nothing needs attention. Every office-prepared event is on track.'}
+                    ? 'No events are marked "The EMD prepares this event" yet. Open an event and add tasks to start tracking its readiness.'
+                    : 'Nothing needs attention. Every EMD-prepared event is on track.'}
                 </Empty>
               ) : (
                 <ul className="divide-y divide-gray-100">
@@ -176,13 +176,13 @@ function HomeSummary({ stats }) {
   return (
     <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-gray-600">
       {prepared === 0 ? (
-        <>No upcoming events are marked &ldquo;The office prepares this event&rdquo; yet. </>
+        <>No upcoming events are marked &ldquo;The EMD prepares this event&rdquo; yet. </>
       ) : prepared === 1 ? (
-        <>The office-prepared event {needAttention ? 'needs attention' : 'is on track'}. </>
+        <>The EMD-prepared event {needAttention ? 'needs attention' : 'is on track'}. </>
       ) : needAttention === 0 ? (
-        <>All {n(prepared)} office-prepared events are on track. </>
+        <>All {n(prepared)} EMD-prepared events are on track. </>
       ) : (
-        <>Of the {n(prepared)} office-prepared events, {n(needAttention)} {plural(needAttention, 'needs', 'need')} attention. </>
+        <>Of the {n(prepared)} EMD-prepared events, {n(needAttention)} {plural(needAttention, 'needs', 'need')} attention. </>
       )}
       {tasksTotal > 0 && (openTasks === 0 ? (
         <>All {n(tasksTotal)} of their tasks are done. </>

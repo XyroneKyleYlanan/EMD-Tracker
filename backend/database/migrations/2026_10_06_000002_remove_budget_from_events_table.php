@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// The EMO doesn't track event budgets.
+// The EMD doesn't track event budgets.
 return new class extends Migration
 {
     public function up(): void

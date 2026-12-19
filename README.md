@@ -1,6 +1,6 @@
 # EMD Tracker
 
-A web application for event planning and task management with rule-based event readiness classification, built for the Events Management Office of New Era University.
+A web application for event planning and task management with rule-based event readiness classification, built for the Events Management Department of New Era University.
 
 **Capstone · BSIT · NEU**
 
@@ -26,7 +26,7 @@ A web application for event planning and task management with rule-based event r
 4. **Reports & Document Management** — PDF event reports, Excel or CSV export of the Schedule, and file upload and download (PDF, Word, Excel, JPG, PNG, up to 10 MB)
 5. **Venue Double-Booking Warning** — Warns when an event overlaps another booking at the same venue and time
 
-Also included: automatic daily backups (database and documents), and a one-time import of the EMO's schedule spreadsheet.
+Also included: automatic daily backups (database and documents), and a one-time import of the EMD's schedule spreadsheet.
 
 ## User Roles
 
@@ -47,10 +47,10 @@ Also included: automatic daily backups (database and documents), and a one-time 
 
 ```bash
 cd C:\laragon\www
-git clone https://github.com/XyroneKyleYlanan/EMO-Tracker.git EMOTracker
+git clone https://github.com/XyroneKyleYlanan/EMO-Tracker.git EMDTracker
 ```
 
-The project must live inside Laragon's `www` folder — i.e., `C:\laragon\www\EMOTracker\`.
+The project must live inside Laragon's `www` folder — i.e., `C:\laragon\www\EMDTracker\`.
 
 ### 2. Start Laragon
 Open Laragon → click **"Start All"**. This starts MySQL (the app doesn't use Laragon's Apache).
@@ -59,7 +59,7 @@ Open Laragon → click **"Start All"**. This starts MySQL (the app doesn't use L
 Open **Terminal → Laragon Terminal** (this gives you the correct PHP path automatically).
 
 ```bash
-cd C:\laragon\www\EMOTracker\backend
+cd C:\laragon\www\EMDTracker\backend
 
 composer install
 cp .env.example .env  # if .env doesn't exist
@@ -67,11 +67,11 @@ php artisan key:generate
 ```
 
 ### 4. Create the database
-In Laragon, click **Database** → create database `emo_tracker`.
+In Laragon, click **Database** → create database `emd_tracker`.
 
 Or via terminal:
 ```bash
-mysql -u root -e "CREATE DATABASE emo_tracker CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root -e "CREATE DATABASE emd_tracker CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 ```
 
 ### 5. Run migrations + seed demo data
@@ -86,7 +86,7 @@ Only run `migrate:fresh` on a new, empty database: it deletes everything first.
 Open a second terminal:
 
 ```bash
-cd C:\laragon\www\EMOTracker\frontend
+cd C:\laragon\www\EMDTracker\frontend
 npm install
 ```
 
@@ -94,13 +94,13 @@ npm install
 
 ## Running the App
 
-> **At the EMO office, use office mode instead:** EMD Tracker starts with Windows and opens from a desktop icon, with no terminal windows and no Node.js on the laptop. See **[office/INSTALL.md](office/INSTALL.md)**. The launchers below are for development.
+> **At the EMD office, use office mode instead:** EMD Tracker starts with Windows and opens from a desktop icon, with no terminal windows and no Node.js on the laptop. See **[office/INSTALL.md](office/INSTALL.md)**. The launchers below are for development.
 
 First make sure **Laragon is running** (open Laragon → "Start All").
 
 ### Easy way — one-click launcher (recommended)
 
-Double-click **`start.bat`** in the project root (`C:\laragon\www\EMOTracker\start.bat`).
+Double-click **`start.bat`** in the project root (`C:\laragon\www\EMDTracker\start.bat`).
 
 It automatically:
 1. Finds Laragon's PHP and applies any database changes that came with a new version (saving a backup first)
@@ -116,14 +116,14 @@ If you prefer to run the servers yourself:
 
 **Terminal 1 — Backend**
 ```bash
-cd C:\laragon\www\EMOTracker\backend
+cd C:\laragon\www\EMDTracker\backend
 php artisan serve
 ```
 Runs Laravel on `http://127.0.0.1:8000`.
 
 **Terminal 2 — Frontend**
 ```bash
-cd C:\laragon\www\EMOTracker\frontend
+cd C:\laragon\www\EMDTracker\frontend
 npm run dev
 ```
 Runs Vite on `http://localhost:5173`.
@@ -157,17 +157,17 @@ The `export PATH` line is needed because Homebrew doesn't link versioned PHP and
 
 ```bash
 cd ~/Projects
-git clone https://github.com/XyroneKyleYlanan/EMO-Tracker.git EMOTracker
+git clone https://github.com/XyroneKyleYlanan/EMO-Tracker.git EMDTracker
 ```
 
 **3. Backend setup:**
 
 ```bash
-cd ~/Projects/EMOTracker/backend
+cd ~/Projects/EMDTracker/backend
 composer install
 cp .env.example .env
 php artisan key:generate
-mysql -u root -e "CREATE DATABASE emo_tracker CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+mysql -u root -e "CREATE DATABASE emd_tracker CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 php artisan migrate:fresh --seed
 ```
 
@@ -176,20 +176,20 @@ Only run `migrate:fresh` on a new, empty database: it deletes everything first.
 **4. Frontend setup:**
 
 ```bash
-cd ~/Projects/EMOTracker/frontend
+cd ~/Projects/EMDTracker/frontend
 npm install
 ```
 
 ### Running the app (Mac)
 
-In Finder, open the `EMOTracker` folder and double-click **`start.command`**. A Terminal window opens, checks that MySQL is running, applies any database changes (saving a backup first), starts both servers, opens `http://localhost:5173`, and prints the address other devices on the same WiFi can use. To stop the app, press **Control + C** in that window, or just close it.
+In Finder, open the `EMDTracker` folder and double-click **`start.command`**. A Terminal window opens, checks that MySQL is running, applies any database changes (saving a backup first), starts both servers, opens `http://localhost:5173`, and prints the address other devices on the same WiFi can use. To stop the app, press **Control + C** in that window, or just close it.
 
 If macOS says the file can't be opened, right-click it, choose **Open**, then click **Open** again. You only need to do this once.
 
 You can also start it from Terminal:
 
 ```bash
-cd ~/Projects/EMOTracker
+cd ~/Projects/EMDTracker
 bash start.command
 ```
 
@@ -197,7 +197,7 @@ The first time, macOS may ask whether to allow incoming connections for `node`. 
 
 If MySQL isn't running (for example after a restart), start it with `brew services start mysql@8.4`.
 
-The other commands in this README (resetting demo data, running tests) are the same on Mac. Just use your Mac path, e.g. `cd ~/Projects/EMOTracker/backend`.
+The other commands in this README (resetting demo data, running tests) are the same on Mac. Just use your Mac path, e.g. `cd ~/Projects/EMDTracker/backend`.
 
 ---
 
@@ -217,27 +217,27 @@ All demo accounts use password: **`password123`**
 
 | Email | Role |
 |---|---|
-| `admin@emo.test` | Administrator |
-| `maria.officer@emo.test` | Officer |
-| `juan.officer@emo.test` | Officer |
-| `anna.staff@emo.test` | Staff |
-| `mark.staff@emo.test` | Staff |
-| `joy.staff@emo.test` | Staff |
-| `paolo.staff@emo.test` | Staff |
-| `liza.staff@emo.test` | Staff |
-| `ben.staff@emo.test` | Staff |
-| `carla.staff@emo.test` | Staff |
+| `admin@emd.test` | Administrator |
+| `maria.officer@emd.test` | Officer |
+| `juan.officer@emd.test` | Officer |
+| `anna.staff@emd.test` | Staff |
+| `mark.staff@emd.test` | Staff |
+| `joy.staff@emd.test` | Staff |
+| `paolo.staff@emd.test` | Staff |
+| `liza.staff@emd.test` | Staff |
+| `ben.staff@emd.test` | Staff |
+| `carla.staff@emd.test` | Staff |
 
 ---
 
 ## Resetting Demo Data
 
-**Careful:** `php artisan migrate:fresh --seed` deletes everything in the database it runs on, including the EMO's real schedule. Only run it on a separate demo database:
+**Careful:** `php artisan migrate:fresh --seed` deletes everything in the database it runs on, including the EMD's real schedule. Only run it on a separate demo database:
 
-1. Create a database named `emo_tracker_demo` (same as step 4 above, with that name).
-2. In `backend/.env`, change `DB_DATABASE=emo_tracker` to `DB_DATABASE=emo_tracker_demo`.
+1. Create a database named `emd_tracker_demo` (same as step 4 above, with that name).
+2. In `backend/.env`, change `DB_DATABASE=emd_tracker` to `DB_DATABASE=emd_tracker_demo`.
 3. In `backend`, run `php artisan migrate:fresh --seed`. This loads 38 sample events, 18 tasks, the 10 demo accounts and a sample document.
-4. To switch back to the real data, change `DB_DATABASE` back to `emo_tracker` and restart the app.
+4. To switch back to the real data, change `DB_DATABASE` back to `emd_tracker` and restart the app.
 
 Deleted something by mistake? The app backs up each database once a day. `php artisan backup:list` shows the backups, and `php artisan backup:restore` brings back the newest one. It saves the current data first as a `before-restore-...` snapshot, so a wrong restore can be undone with `php artisan backup:restore before-restore-...` (the name `backup:list` shows).
 
@@ -246,7 +246,7 @@ Deleted something by mistake? The app backs up each database once a day. `php ar
 ## Running the Tests
 
 ```bash
-cd C:\laragon\www\EMOTracker\backend
+cd C:\laragon\www\EMDTracker\backend
 php artisan test
 ```
 
@@ -257,14 +257,14 @@ The tests use a temporary in-memory database, so they never touch your demo data
 ## Project Structure
 
 ```
-C:\laragon\www\EMOTracker\
+C:\laragon\www\EMDTracker\
 ├── README.md                 This file
 ├── ROADMAP.md                Phased build log
 ├── docs/                     Architectural overview (OVERVIEW.md), demo accounts
 │   └── paper/                Capstone paper reference, copy-ready tables, screenshots, diagrams
 ├── start.bat                 One-click launcher (Windows, development)
 ├── start.command             Double-click launcher (Mac, development)
-├── office/                   Office mode for the EMO's laptop: setup, launcher, install guide (INSTALL.md)
+├── office/                   Office mode for the EMD's laptop: setup, launcher, install guide (INSTALL.md)
 ├── backend/                  Laravel app
 │   ├── app/
 │   │   ├── Http/Controllers/Api/   API endpoints
@@ -312,4 +312,4 @@ See `ROADMAP.md` for the phased build log and what's next. Materials for the Cap
 
 ---
 
-*For internal use by the Events Management Office, New Era University.*
+*For internal use by the Events Management Department, New Era University.*

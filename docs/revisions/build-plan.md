@@ -12,8 +12,7 @@
 - New screens reuse the existing parts (`ReadinessBadge`, `EventFormDialog` fields, `StatCard`, `LoadError`, toasts).
 - The server decides who can see or do something. Hiding a button is never the only check.
 - Write the failing test first, then the code. `php artisan test`, `./vendor/bin/pint --test` and `npm run lint` pass before a task is done.
-- The app is **EMD Tracker**. The office keeps its full name, Events Management Office; short labels say "the office".
-- The database keeps its name (`emo_tracker`), so existing backups still work.
+- The app is **EMD Tracker** and the office is the **Events Management Department (EMD)**, as the panel requires. Nothing says EMO.
 - Work happens on the `revisions` branch. The defended version is the tag `capstone-2-defense`.
 
 ## Easy to miss
@@ -43,7 +42,7 @@ Files: `frontend/src/lib/download.js`, `backend/app/Services/Backup.php`, `backe
 
 ### Q3. Rename to EMD Tracker
 Files: the screens in `frontend/src`, `frontend/index.html`, the PDF report, `.env.example`, `README.md`, `docs/`, `office/`, `start.bat`, `start.command`
-- [x] Every place a user can see says EMD Tracker. "EMO" in labels becomes "the office".
+- [x] Every place a user can see says EMD Tracker. Labels say EMD too, for example "EMD-prepared", and the sample accounts are `@emd.test`.
 - [x] Exports are named `emd-schedule-2026.xlsx`.
 - [x] The paper's files in `docs/paper` change later, with the paper.
 

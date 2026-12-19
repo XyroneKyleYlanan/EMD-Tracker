@@ -13,7 +13,7 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
 
-// A made-up spreadsheet with the same hand-typed quirks as the EMO's real one.
+// A made-up spreadsheet with the same hand-typed quirks as the EMD's real one.
 class ScheduleImportTest extends TestCase
 {
     use RefreshDatabase;

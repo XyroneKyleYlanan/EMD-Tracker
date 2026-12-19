@@ -22,7 +22,7 @@ class DatabaseSeeder extends Seeder
 
         $admin = User::create([
             'name' => 'EMD Administrator',
-            'email' => 'admin@emo.test',
+            'email' => 'admin@emd.test',
             'password' => Hash::make('password123'),
             'role' => 'admin',
             'is_active' => true,
@@ -31,7 +31,7 @@ class DatabaseSeeder extends Seeder
 
         $officer1 = User::create([
             'name' => 'Maria Santos',
-            'email' => 'maria.officer@emo.test',
+            'email' => 'maria.officer@emd.test',
             'password' => Hash::make('password123'),
             'role' => 'officer',
             'is_active' => true,
@@ -40,7 +40,7 @@ class DatabaseSeeder extends Seeder
 
         User::create([
             'name' => 'Juan Dela Cruz',
-            'email' => 'juan.officer@emo.test',
+            'email' => 'juan.officer@emd.test',
             'password' => Hash::make('password123'),
             'role' => 'officer',
             'is_active' => true,
@@ -48,13 +48,13 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $staffData = [
-            ['Anna Reyes', 'anna.staff@emo.test'],
-            ['Mark Tan', 'mark.staff@emo.test'],
-            ['Joy Garcia', 'joy.staff@emo.test'],
-            ['Paolo Cruz', 'paolo.staff@emo.test'],
-            ['Liza Ramos', 'liza.staff@emo.test'],
-            ['Ben Aquino', 'ben.staff@emo.test'],
-            ['Carla Lim', 'carla.staff@emo.test'],
+            ['Anna Reyes', 'anna.staff@emd.test'],
+            ['Mark Tan', 'mark.staff@emd.test'],
+            ['Joy Garcia', 'joy.staff@emd.test'],
+            ['Paolo Cruz', 'paolo.staff@emd.test'],
+            ['Liza Ramos', 'liza.staff@emd.test'],
+            ['Ben Aquino', 'ben.staff@emd.test'],
+            ['Carla Lim', 'carla.staff@emd.test'],
         ];
 
         $staff = [];

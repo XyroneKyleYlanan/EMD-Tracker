@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Capstone 2: events double as the EMO's schedule of every NEU event, so they
+ * Capstone 2: events double as the EMD's schedule of every NEU event, so they
  * gain the columns of the office's schedule sheet. The free-text venue moves
  * into venue_details, and venues become a managed list linked to buildings.
  */
@@ -34,7 +34,7 @@ return new class extends Migration
             $table->enum('status', ['upcoming', 'completed', 'cancelled'])->default('upcoming')->change();
         });
 
-        // Events that already have tasks were being prepared by the EMO.
+        // Events that already have tasks were being prepared by the EMD.
         DB::table('events')
             ->whereExists(fn ($q) => $q->select(DB::raw(1))->from('tasks')->whereColumn('tasks.event_id', 'events.id'))
             ->update(['needs_preparation' => true]);

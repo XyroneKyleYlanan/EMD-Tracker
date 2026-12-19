@@ -285,7 +285,7 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
                   {!event.needs_preparation && event.status === 'upcoming' && (
                     <div className="mb-3 p-2.5 bg-cyan-50 border border-cyan-100 rounded-lg text-xs text-cyan-900">
                       <span className="font-semibold">Schedule only.</span>{' '}
-                      The office isn't tracking this event's readiness. Adding a task starts tracking it.
+                      The EMD isn't tracking this event's readiness. Adding a task starts tracking it.
                     </div>
                   )}
                   {event.status === 'cancelled' && (

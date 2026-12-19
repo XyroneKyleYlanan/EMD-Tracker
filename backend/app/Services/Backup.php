@@ -50,7 +50,7 @@ class Backup
      */
     public static function status(): array
     {
-        $prefixes = [self::prefix(), 'emo-snapshot-'.self::database().'-'];
+        $prefixes = [self::prefix(), 'emd-snapshot-'.self::database().'-'];
         $latest = collect(self::all())->first(fn ($file) => Str::startsWith(basename($file), $prefixes));
 
         return [
@@ -70,7 +70,7 @@ class Backup
 
         $label = $name ? preg_replace('/[^A-Za-z0-9_-]+/', '-', trim($name)) : null;
         $path = $dir.DIRECTORY_SEPARATOR.($label
-            ? 'emo-snapshot-'.self::database().'-'.$label.'.zip'
+            ? 'emd-snapshot-'.self::database().'-'.$label.'.zip'
             : self::prefix().now()->format('Y-m-d_His').'.zip');
         $zip = new ZipArchive;
         if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
@@ -94,7 +94,7 @@ class Backup
     }
 
     /**
-     * Which database a backup was made from, e.g. "emo_tracker".
+     * Which database a backup was made from, e.g. "emd_tracker".
      */
     public static function databaseOf(string $path): ?string
     {
@@ -154,7 +154,7 @@ class Backup
      */
     public static function all(): array
     {
-        $files = glob(config('backup.path').DIRECTORY_SEPARATOR.'emo-{backup,snapshot}-*.zip', GLOB_BRACE) ?: [];
+        $files = glob(config('backup.path').DIRECTORY_SEPARATOR.'emd-{backup,snapshot}-*.zip', GLOB_BRACE) ?: [];
         usort($files, fn ($a, $b) => [filemtime($b), $b] <=> [filemtime($a), $a]);
 
         return $files;
@@ -179,7 +179,7 @@ class Backup
     // Only this database's automatic backups; snapshots are never pruned.
     private static function prefix(): string
     {
-        return 'emo-backup-'.self::database().'-';
+        return 'emd-backup-'.self::database().'-';
     }
 
     private static function database(): string

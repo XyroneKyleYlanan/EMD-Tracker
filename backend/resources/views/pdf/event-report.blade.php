@@ -63,7 +63,7 @@
                 @endif
             </td>
             <td style="vertical-align: middle; border: none; padding-left: 4px;">
-                <div class="brand">EMD Tracker · Events Management Office</div>
+                <div class="brand">EMD Tracker · Events Management Department</div>
                 <div style="font-size: 9px; color: #6b7280; letter-spacing: 0.5px;">NEW ERA UNIVERSITY</div>
             </td>
         </tr>

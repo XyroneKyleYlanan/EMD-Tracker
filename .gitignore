@@ -28,7 +28,7 @@ backend/public/storage
 # Uploaded documents (runtime/demo files, not source code)
 backend/storage/app/public/documents/
 
-# Data backups made for the office laptop (the EMO's real data: never commit)
+# Data backups made for the office laptop (the EMD's real data: never commit)
 office/data/
 
 # Installers (Laragon is about 240 MB; GitHub refuses files over 100 MB)

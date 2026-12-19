@@ -1,16 +1,16 @@
 # EMD Tracker — Project Roadmap
 
-> Capstone project (Capstone 1 build complete; Capstone 2 in progress). Web app for the Events Management Office of New Era University.
+> Capstone project (Capstone 1 build complete; Capstone 2 in progress). Web app for the Events Management Department of New Era University.
 > Tech stack: React + Vite + Tailwind (frontend) · Laravel + Sanctum (backend) · MySQL · Laragon (LAN).
 > Always pick up from the last unchecked task. Mark `[x]` when complete.
 
 ---
 
 ## Project Locations
-- Project root: `C:\laragon\www\EMOTracker\`
-- Backend: `C:\laragon\www\EMOTracker\backend\` (Laravel)
-- Frontend: `C:\laragon\www\EMOTracker\frontend\` (React + Vite)
-- Backend URL (dev): `http://emotracker.test/` or `http://localhost/EMOTracker/backend/public/`
+- Project root: `C:\laragon\www\EMDTracker\`
+- Backend: `C:\laragon\www\EMDTracker\backend\` (Laravel)
+- Frontend: `C:\laragon\www\EMDTracker\frontend\` (React + Vite)
+- Backend URL (dev): `http://emdtracker.test/` or `http://localhost/EMDTracker/backend/public/`
 - Frontend URL (dev): `http://localhost:5173/`
 
 ## Confirmed Decisions (do not revisit)
@@ -30,12 +30,12 @@
 
 ## Phase 0 — Environment & Project Setup
 - [x] Verify PHP 8.x, Composer, Node.js, npm, Laragon, MySQL
-- [x] Create project folder at `C:\laragon\www\EMOTracker\`
+- [x] Create project folder at `C:\laragon\www\EMDTracker\`
 - [x] Create ROADMAP.md
 - [x] Initialize Laravel backend in `backend/`
 - [x] Install Laravel Sanctum + HasApiTokens trait on User model
 - [x] Configure backend `.env` (DB connection, app URL, app name)
-- [x] Create MySQL database `emo_tracker`
+- [x] Create MySQL database `emd_tracker`
 - [x] Run initial migrations to confirm DB connection
 - [x] Initialize React + Vite frontend in `frontend/`
 - [x] Install Tailwind CSS v4 + @tailwindcss/vite plugin
@@ -135,7 +135,7 @@
 - [x] barryvdh/laravel-dompdf installed (v3.1)
 - [x] storage:link symlink created for public file access
 - [x] DocumentController: index/store/download/destroy
-- [x] ReportController + Blade PDF template with EMO branding, readiness badge, stats, staff, tasks, docs
+- [x] ReportController + Blade PDF template with EMD branding, readiness badge, stats, staff, tasks, docs
 - [x] Routes: upload/delete admin+officer; download/report for all authenticated
 - [x] Validation: PDF/DOC/DOCX/XLS/XLSX/JPG/PNG, max 10MB, on both frontend and backend
 - [x] Frontend: document upload/list/delete UI in EventDetailDrawer (multipart/form-data)
@@ -197,17 +197,17 @@ All 8 phases done. All 4 required features delivered. Full stack working end-to-
 - [x] Schedule page (client request): sheet-style view of every NEU event, one tab per year, grouped by month, colored by building, searchable; phone card layout; everyone views, admin edits
 - [x] Managed venue list linked to buildings (with the client's sheet colors); admins add new venues straight from the event form; free-text room/details
 - [x] New event fields: department (with suggestions), end date (multi-day), end time, control #, remarks; times optional
-- [x] "The EMO prepares this event" switch: off = "Scheduled" (left out of readiness charts); adding a task switches it on; existing readiness rules unchanged for prepared events
+- [x] "The EMD prepares this event" switch: off = "Scheduled" (left out of readiness charts); adding a task switches it on; existing readiness rules unchanged for prepared events
 - [x] Cancelled status: cancelled events stay on the schedule, struck through, and are left out of readiness
 - [x] Event details are admin-only; officers handle preparation (tasks, documents, reports)
-- [x] Events page defaults to EMO-prepared events, with an "All events" toggle
+- [x] Events page defaults to EMD-prepared events, with an "All events" toggle
 - [x] Sheet-style Schedule table: gridlines, full building colors matching the legend, centered year title, consistent readiness/cancelled badges
-- [x] Year tabs show the current and upcoming years (the EMO's focus); past years move into a "Past years" dropdown; past events are never deleted
+- [x] Year tabs show the current and upcoming years (the EMD's focus); past years move into a "Past years" dropdown; past events are never deleted
 - [x] Schedule and Analytics ignore out-of-order responses when switching year/period quickly
 - [x] Venues page (admin, from the Schedule): add/rename/recolor buildings (12-color light palette), rename/move venues, merge duplicates; venues used by events can't be deleted
-- [x] Export to Excel (admin, officer): one year of the Schedule laid out like the EMO's sheet (building colors, gridlines, cancelled struck through)
+- [x] Export to Excel (admin, officer): one year of the Schedule laid out like the EMD's sheet (building colors, gridlines, cancelled struck through)
 - [x] Automatic daily backups (database + uploaded documents, first use each day, kept 14 per database; `BACKUP_PATH` can point to a USB drive); `php artisan backup:run`, `backup:list`, `backup:restore`; named snapshots (`backup:run --name=...`) are never deleted automatically
-- [x] One-time import of the EMO's schedule spreadsheet: `php artisan schedule:import <file> --dry-run` reads the hand-typed sheet and lists rows to review; safe to re-run
+- [x] One-time import of the EMD's schedule spreadsheet: `php artisan schedule:import <file> --dry-run` reads the hand-typed sheet and lists rows to review; safe to re-run
 - [x] Security updates: Composer 44 advisories → 0 (Laravel 13.7 → 13.34), npm 11 vulnerabilities → 0 (incl. a Vite file-access bypass)
 - [x] Home pages rebuilt around "what needs my attention?": admin/officer get meaningful stats, a Needs attention list (Critical/At Risk prepared events) and This week from the Schedule, every row opens the event; staff Home shows only open tasks (clickable) and clickable events; quick-action cards removed (they duplicated the sidebar; "Reports" led nowhere)
 - [x] Text cleanup for the schedule (`php artisan schedule:tidy --dry-run`): consistent title capitalization that keeps acronyms, brand names and Filipino particles; known typos; spacing; rooms ("rm201" → "Room 201"); remarks. Also applied automatically by the importer
@@ -216,7 +216,7 @@ All 8 phases done. All 4 required features delivered. Full stack working end-to-
 - [x] An event's People list is automatic (everyone with a task on it), replacing the manual Assigned Staff picker; a staff member's "My Events" are the events where they have a task
 - [x] Readiness rules refined: progress is judged only as the event gets close (At Risk within 14 days if under 70% done; Critical within 7 days if under 40% done or most open tasks have no owner, or within 2 days with work left), and an overdue task makes an event Critical at any time. A new event planned weeks ahead no longer shows Critical just because work hasn't started. Each label now says why ("1 task is overdue", "60% done, 14 days to go") in the event panel, on Home and in the PDF report
 - [x] Task form notes when a due date falls after the event (tasks lock once the event is over)
-- [x] Budget removed everywhere (the EMO doesn't track budgets): database column, form, validation, event panel, PDF, demo data, docs
+- [x] Budget removed everywhere (the EMD doesn't track budgets): database column, form, validation, event panel, PDF, demo data, docs
 - [x] Event status lifecycle: Upcoming → Ongoing → Completed automatically by date and time (ongoing from the start time on the first day to the end time on the last day; completed, and its tasks locked, once it ends); Cancelled by hand and reversible. One badge rule on every page (`EventBadges`)
 - [x] Rescheduling: when the start date or time changes, the form asks "moved or a correction?"; a moved event remembers where it was first scheduled ("Rescheduled from Fri, Oct 3") on the Schedule, event panel, Home, PDF and Excel export
 - [x] Cancelled events stay visible (struck through on the Schedule and Home); their tasks are on hold (tagged in My Tasks, not counted, no new tasks)
@@ -224,16 +224,16 @@ All 8 phases done. All 4 required features delivered. Full stack working end-to-
 - [x] Analytics rebuilt around calendar periods (week, month, year, all time): every event's status (upcoming, ongoing, completed, cancelled, rescheduled), internal vs external, busiest venues; the readiness section kept, and its urgent list now opens the event
 - [x] Importer reads columns by their headers (an optional TYPE column works) and turns the sheet's reschedule pairs ("Resched to June 9" + the June 9 row) into one rescheduled event; unclear cases go to the review list
 - [x] Code checker (ESLint) clean, 13 → 0 problems: dialogs mount fresh on each opening (no flash of the previous values), pages load without an extra render, context hooks and the readiness colors moved into plain `.js` files
-- [x] Building colors: 12 → 24 (Google Sheets' two lightest rows, the colors the EMO's sheet uses), each checked by a test to keep the Schedule's text and notes readable (4.5:1 contrast or better); the picker marks colors other buildings already use and starts new buildings on a free one. Small notes on colored Schedule rows are now darker so they stay readable on every color
+- [x] Building colors: 12 → 24 (Google Sheets' two lightest rows, the colors the EMD's sheet uses), each checked by a test to keep the Schedule's text and notes readable (4.5:1 contrast or better); the picker marks colors other buildings already use and starts new buildings on a free one. Small notes on colored Schedule rows are now darker so they stay readable on every color
 - [x] Venues page keeps its original look (one colored card per building) with small fixes: "+ Add building" / "+ Add venue" and "Save changes" labels, readable text on dark building colors, a plain gray Delete (not faded red) for venues in use with the reason on the page, a visible error when saving fails, and an empty state
 - [x] "Overlap" and "External" labels use the same pill style as the status badges (sentence case, no icon) instead of outlined capitals
-- [x] Double-booking warning (`VenueClashes`): same venue and room (or the whole venue), overlapping days and times (no time = all day; cancelled and free-text places don't count). The event form warns live while the venue, date and time are chosen (plus a note by the Save button), the event panel shows the clash to everyone, and the Schedule marks upcoming clashes "Overlap" (with the names on hover, and searchable). A warning, not a block: some overlaps are on purpose. The EMO's real 2026 data has 13 clashing pairs, 9 of them upcoming
+- [x] Double-booking warning (`VenueClashes`): same venue and room (or the whole venue), overlapping days and times (no time = all day; cancelled and free-text places don't count). The event form warns live while the venue, date and time are chosen (plus a note by the Save button), the event panel shows the clash to everyone, and the Schedule marks upcoming clashes "Overlap" (with the names on hover, and searchable). A warning, not a block: some overlaps are on purpose. The EMD's real 2026 data has 13 clashing pairs, 9 of them upcoming
 - [x] 70 new tests (101 total)
 - [x] Pre-defense audit fixes (2026-10-07):
   - Login limit counts each account on each device (10 tries a minute), so one person's typos no longer lock the whole room out; a plain "Too many login attempts" message
   - 10 MB uploads really work: `php artisan serve` (so both launchers too) now starts PHP with room for them, where PHP's own limit was 2 MB. Files that are too big or the wrong type get a plain message, and big files are caught in the browser before uploading
   - Debug output off (`APP_DEBUG=false`, now also the default in `.env.example`); something deleted in another window gives "This item no longer exists..." instead of a developer message
-  - Every page explains a failed load ("Can't reach the EMO Tracker server" or "Something went wrong") with a Try again button, instead of loading forever or showing an empty schedule. A page that crashes shows a message with the menu still working, instead of a blank screen (Analytics did this)
+  - Every page explains a failed load ("Can't reach the EMD Tracker server" or "Something went wrong") with a Try again button, instead of loading forever or showing an empty schedule. A page that crashes shows a message with the menu still working, instead of a blank screen (Analytics did this)
   - Documents: only the admin deletes them (officers still upload); deleting an event also deletes its files
   - Changing your password signs out your other devices; an admin giving someone a new password signs them out
   - Admin Home shows when the last backup was made, or a warning if the automatic backup is failing
@@ -246,7 +246,7 @@ All 8 phases done. All 4 required features delivered. Full stack working end-to-
 - [x] 9 new tests (110 total)
 - [x] UI polish after a review with Anthropic's frontend-design skill (2026-10-08). The look stays simple; these are consistency fixes:
   - One name per action: "+ Add event", then **Add event**, then "Event added" (same for tasks and accounts); "Download report"; "Log out"; the Staff page is now **Accounts** (the old address still works)
-  - Sentence case everywhere and no all-caps labels, except the Schedule's column headers, which copy the EMO's sheet; priorities read "High priority"
+  - Sentence case everywhere and no all-caps labels, except the Schedule's column headers, which copy the EMD's sheet; priorities read "High priority"
   - Home opens with one summary sentence instead of four number cards, and Needs attention gets the widest column (Staff Home too)
   - Calendar marks today with a green circle, since yellow means At Risk; Overlap is violet so it can't be mistaken for At Risk
   - Font: Apple devices keep their San Francisco font (the original look); Windows and Android use Inter, its closest free match, bundled with the app so it works without internet. Apple's license doesn't allow San Francisco on other devices. (Atkinson Hyperlegible Next was tried first; the team preferred the original look)
@@ -267,9 +267,9 @@ All 8 phases done. All 4 required features delivered. Full stack working end-to-
 - [x] Sy: Mac launcher (`start.command`, double-click to start), Mac setup steps, and the `.env.example` database fix
 - [x] Dropped the unused `event_staff` table, the `Event::staff()` relation, and the seeder lines that filled it. Restoring an older backup now also updates it to the current database structure
 
-**Accounts, before the EMO uses it for real**
+**Accounts, before the EMD uses it for real**
 - [ ] Create the real members' accounts (names and roles from the client), with at least two administrators (the office head and a backup), since only an admin can reset passwords
-- [ ] Log in as the real admin and deactivate the 10 demo accounts (all use `password123`, including `admin@emo.test`)
+- [ ] Log in as the real admin and deactivate the 10 demo accounts (all use `password123`, including `admin@emd.test`)
 - [ ] Optional: a terminal command to reset a password, in case every admin is locked out
 
 **Docs (group mates)**
@@ -279,37 +279,37 @@ All 8 phases done. All 4 required features delivered. Full stack working end-to-
 
 **Capstone 2 paper**
 - [x] Chapter 3 and appendix figures reviewed against the code (2026-10-09): use case diagram redrawn in UML notation; context diagram, login sequence, status lifecycle, ERD and overlap flowchart corrected; screenshots retaken as 26 in role folders (added login error, change password, cancelled event, add account, Officer's Home, documents, staff's My events and view-only panel, Excel export); descriptions written for each figure
-- [x] User journey maps redone as visual maps (2026-10-10): the current spreadsheet process (As-Is, from the documented problems) plus one map per role with EMO Tracker (To-Be), each with a feelings curve and honest pain points; the Word tables carry the same content
+- [x] User journey maps redone as visual maps (2026-10-10): the current spreadsheet process (As-Is, from the documented problems) plus one map per role with EMD Tracker (To-Be), each with a feelings curve and honest pain points; the Word tables carry the same content
 - [x] Every Capstone 1 figure and appendix redone for Capstone 2 (2026-10-10): prototyping model, network topology, DFD level 1, class diagram, two more sequence diagrams, Gantt chart, system flowcharts, site maps and wireframes for each role, API endpoint table (checked against the route list), database schema SQL (tested on an empty database), source code of the system's 10 key modules in the Capstone 1 layout (copied from the files, checked line by line); descriptions in Diagram_Descriptions.md and Table_Descriptions.md. SDLC settled as the Prototyping Model, as in Capstone 1
 - [ ] Settle the open items in Appendix I of the paper reference with the adviser (title, section, how to count the features, SDLC model, survey format and respondents)
 - [ ] Split the chapters among the team; everyone works from the paper reference (Part A plus their chapter's part)
 - [ ] Type the November 20 answers into `docs/paper/chapter-4/evaluation-scoring.xlsx` (set up for the three respondents), fill in G.8 and Tables 4.6–4.8, then finalize the conclusions
 
-**Capstone 2 defense (date to be announced; it moved past the first week of November. On the MacBook, with the EMO's shared data)**
-- [ ] Mark 3–4 real upcoming events "EMO prepares" and add their real tasks, with owners and due dates. Tanging Pagtitipon and Medical Technology Enhancement Program are already marked but have no tasks since the sample-task cleanup
-- [ ] Data fixes are left to the EMO after the install (they'll bring their latest sheet): which events are external, odd imported times (e.g. "Recognition/Dry Run" at 1:30 AM), the 11 old "Resched/Moved" rows (the importer merges these), the 13 same-venue overlaps, department synonyms like "CON" / "College of Nursing"
+**Capstone 2 defense (date to be announced; it moved past the first week of November. On the MacBook, with the EMD's shared data)**
+- [ ] Mark 3–4 real upcoming events "EMD prepares" and add their real tasks, with owners and due dates. Tanging Pagtitipon and Medical Technology Enhancement Program are already marked but have no tasks since the sample-task cleanup
+- [ ] Data fixes are left to the EMD after the install (they'll bring their latest sheet): which events are external, odd imported times (e.g. "Recognition/Dry Run" at 1:30 AM), the 11 old "Resched/Moved" rows (the importer merges these), the 13 same-venue overlaps, department synonyms like "CON" / "College of Nursing"
 
 **Features (check with the adviser first)**
 - [x] Venue double-booking warning: warn (not block) when an event overlaps another booking in the same venue and room, and mark clashes on the Schedule
 - [x] Professor: more than 4 features are allowed if they fit the system and the client's needs
 - [ ] Still open (the survey format is settled: a usability test, the SUS and ISO/IEC 25010): email notifications (the client asked; needs internet access and a sending account); whether comments/tagging and an audit trail belong in Capstone 2 or future work
 
-**Office install (planned 2026-10-09; not needed for now: since 2026-11-16 the EMO tests on the online version instead of its laptop)**
+**Office install (planned 2026-10-09; not needed for now: since 2026-11-16 the EMD tests on the online version instead of its laptop)**
 - How it works: install on one laptop only (the server: database, documents, backups). Other laptops and phones open it in a browser and install nothing. Data is shared through the one database, but other screens show a change only when their page loads (no live push). The server laptop must stay on and awake. It works only on the same network, by design
-- [ ] Wi-Fi test: in the EMO office on the university Wi-Fi, run `start.command` on the MacBook and open the printed address on a phone on the same Wi-Fi. If it loads, use the university Wi-Fi and ask IT for a fixed address for the laptop. If it's blocked (client isolation), get a small Wi-Fi router for the office; otherwise use it only on the server laptop. Cloud hosting or tunnels break the LAN-only rule
-- [x] "Office mode" (2026-10-19), so the EMO never opens a terminal (`office/`):
+- [ ] Wi-Fi test: in the EMD office on the university Wi-Fi, run `start.command` on the MacBook and open the printed address on a phone on the same Wi-Fi. If it loads, use the university Wi-Fi and ask IT for a fixed address for the laptop. If it's blocked (client isolation), get a small Wi-Fi router for the office; otherwise use it only on the server laptop. Cloud hosting or tunnels break the LAN-only rule
+- [x] "Office mode" (2026-10-19), so the EMD never opens a terminal (`office/`):
   - `npm run build` puts the React app in `backend/public/app`, and Laravel serves it for every page address, so the laptop needs no Node.js and runs one server
   - The server is PHP's built-in web server on port 8000 (`run-server.bat`, hidden), with Laragon only for PHP and MySQL
-  - `EMO Tracker.vbs` starts Laragon's MySQL and the server if needed, then opens the browser; a desktop icon runs it, and so does Windows at startup
-  - `Setup EMO Tracker.bat`: checks PHP and its modules, creates `.env` (production, debug off), prepares the database, loads a data backup once, makes the shortcuts, adds a firewall rule for port 8000 when run as administrator
+  - `EMD Tracker.vbs` starts Laragon's MySQL and the server if needed, then opens the browser; a desktop icon runs it, and so does Windows at startup
+  - `Setup EMD Tracker.bat`: checks PHP and its modules, creates `.env` (production, debug off), prepares the database, loads a data backup once, makes the shortcuts, adds a firewall rule for port 8000 when run as administrator
   - `make-usb-copy.command` (Mac) makes the folder for the USB drive (64 MB, with `--with-data` for a backup of the Mac's data)
   - Rehearsed on the Mac with the copy: new database, data restored (330 events), every page address, exports, a 9.5 MB upload, the PDF report, the daily backup, and access from the network address. **The .bat and .vbs files haven't run on Windows yet**
 - [ ] Install day: follow `office/INSTALL.md` (Laragon, copy, setup, real accounts in place of the demo ones, phone test, restart test, laptop power settings, a named backup)
 - [ ] Optional: auto-refresh on Home and the event panel (every minute and when the tab is opened again), so other screens catch up without pressing refresh
-- [ ] One-page guide for the EMO: how to open it, the address for other devices, keep the laptop on and plugged in, the USB backup, who to contact (group-mate task)
+- [ ] One-page guide for the EMD: how to open it, the address for other devices, keep the laptop on and plugged in, the USB backup, who to contact (group-mate task)
 
 **Pilot and user testing (done)**
-- [x] Pilot on the temporary online version instead of the laptop install: set up 2026-10-21, EMO used it 2026-10-22 to 24
+- [x] Pilot on the temporary online version instead of the laptop install: set up 2026-10-21, EMD used it 2026-10-22 to 24
 - [x] User evaluation 2026-11-20: three users, one per role. The Administrator and Officer used the MacBook with the demo data; the Staff member used a phone with the online version and a practice account (removed 2026-11-24)
 - [ ] **Online version: Aiven's free MySQL is powered off and deleted on 2026-12-21.** Decide before then: move the database (TiDB Cloud's free plan is MySQL-compatible and wakes up by itself) or let the online version end
 

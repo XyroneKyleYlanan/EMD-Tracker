@@ -26,7 +26,7 @@ Artisan::command('backup:list', function () {
 
 Artisan::command('backup:restore {file? : Backup file name, snapshot name, or path (default: the newest backup of this database)} {--force : Skip the confirmation}', function () {
     $file = $this->argument('file');
-    $snapshot = $file ? collect(Backup::all())->first(fn ($f) => str_starts_with(basename($f), 'emo-snapshot-') && str_ends_with(basename($f), "-{$file}.zip")) : null;
+    $snapshot = $file ? collect(Backup::all())->first(fn ($f) => str_starts_with(basename($f), 'emd-snapshot-') && str_ends_with(basename($f), "-{$file}.zip")) : null;
     $path = $file
         ? (is_file($file) ? $file : ($snapshot ?? config('backup.path').DIRECTORY_SEPARATOR.$file))
         : (Backup::mine()[0] ?? null);

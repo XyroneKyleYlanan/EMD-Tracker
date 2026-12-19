@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes the EMOTracker folder to copy to the office laptop (with a USB drive):
+# Makes the EMDTracker folder to copy to the office laptop (with a USB drive):
 # the app's screens built, the backend with only what it needs to run, and
 # the office files. Leaves out this Mac's settings (.env), logs, uploaded files,
 # the frontend source and the paper. Double-click it, or run it in Terminal.
@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
 DEST="$HOME/Desktop/EMD Tracker USB"
-OUT="$DEST/EMOTracker"
+OUT="$DEST/EMDTracker"
 
 echo "1. Building the app's screens..."
 (cd frontend && npm run build --silent)

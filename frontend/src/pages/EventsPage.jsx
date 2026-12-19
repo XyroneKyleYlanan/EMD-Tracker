@@ -29,7 +29,7 @@ export default function EventsPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState(null)
   // Most schedule entries are routine bookings, so the Events page starts on
-  // the events the office prepares. The Schedule page lists everything.
+  // the events the EMD prepares. The Schedule page lists everything.
   const [preparedOnly, setPreparedOnly] = useState(true)
 
   useEffect(() => {
@@ -106,7 +106,7 @@ export default function EventsPage() {
           <p className="text-sm text-gray-500 mt-1">
             {!canFilter
               ? 'Events where you have tasks. The Schedule shows every event.'
-              : preparedOnly ? 'Events the office prepares, with their readiness.' : 'Plan and track events.'}
+              : preparedOnly ? 'Events the EMD prepares, with their readiness.' : 'Plan and track EMD events.'}
           </p>
         </div>
         {canEdit && (
@@ -126,7 +126,7 @@ export default function EventsPage() {
         </div>
         {canFilter && (
           <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1 w-fit">
-            <FilterToggle active={preparedOnly} onClick={() => choosePrepared(true)} label="Office-prepared" />
+            <FilterToggle active={preparedOnly} onClick={() => choosePrepared(true)} label="EMD-prepared" />
             <FilterToggle active={!preparedOnly} onClick={() => choosePrepared(false)} label="All events" />
           </div>
         )}

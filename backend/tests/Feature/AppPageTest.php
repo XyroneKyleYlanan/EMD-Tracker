@@ -9,7 +9,7 @@ class AppPageTest extends TestCase
 {
     public function test_every_page_address_gets_the_built_app_but_the_api_does_not(): void
     {
-        $public = sys_get_temp_dir().'/emo-public-'.uniqid();
+        $public = sys_get_temp_dir().'/emd-public-'.uniqid();
         $this->app->usePublicPath($public);
 
         // Not built yet: a plain message instead of a blank page.

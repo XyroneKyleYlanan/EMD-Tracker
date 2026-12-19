@@ -6,7 +6,7 @@
 
 ## High-level
 
-A web application that helps the Events Management Office of NEU plan and track events. Replaces their manual spreadsheet/paper workflow with a centralized system accessible from any device on the school WiFi.
+A web application that helps the Events Management Department of NEU plan and track events. Replaces their manual spreadsheet/paper workflow with a centralized system accessible from any device on the school WiFi.
 
 **Stack:** React + Laravel + MySQL. Runs locally via Laragon on a laptop, accessible to other devices over LAN.
 
@@ -29,7 +29,7 @@ The frontend never talks to the database directly. All data flows through Larave
 
 ## Backend (Laravel 13 / PHP 8.3)
 
-**Location:** `C:\laragon\www\EMOTracker\backend\`
+**Location:** `C:\laragon\www\EMDTracker\backend\`
 
 ### Key folders
 
@@ -56,7 +56,7 @@ The frontend never talks to the database directly. All data flows through Larave
 
 ## Frontend (React 19 / Vite / Tailwind v4)
 
-**Location:** `C:\laragon\www\EMOTracker\frontend\`
+**Location:** `C:\laragon\www\EMDTracker\frontend\`
 
 ### Key folders
 
@@ -76,7 +76,7 @@ The frontend never talks to the database directly. All data flows through Larave
 
 ## Database (MySQL)
 
-Database name: `emo_tracker` — 6 tables.
+Database name: `emd_tracker` — 6 tables.
 
 ```
 users (id, name, email, password, role, is_active, ...)
@@ -116,7 +116,7 @@ This is the centerpiece of the defense. It's clean if/elif logic — no machine 
 
 ```
 1. If event is cancelled → "cancelled"; if completed → "completed"
-2. If the EMO only schedules it (doesn't prepare it) → "scheduled"
+2. If the EMD only schedules it (doesn't prepare it) → "scheduled"
 3. If event has 0 tasks → return "yellow" (nothing planned yet)
 4. If every task is done → return "green" (nothing left to do, however close the date)
 5. Compute: days to go, % done, overdue tasks, open tasks with no owner
@@ -144,7 +144,7 @@ The Event model's `readiness` accessor delegates to this service. Called automat
 | **Officer** | Event preparation: add, edit and assign tasks; upload and delete documents; view analytics; export the Schedule to Excel | Edit event details or delete events; manage user accounts or venues |
 | **Staff** | See every event and the Schedule; update the status of their own tasks; download reports and documents; change own password | Create or edit events or tasks, assign tasks, view analytics, manage users |
 
-Everyone, whatever their role, can be given tasks and has a **My tasks** page: the EMO is a small office where everyone handles events.
+Everyone, whatever their role, can be given tasks and has a **My tasks** page: the EMD is a small office where everyone handles events.
 
 Role enforcement happens in **two places**:
 - **Backend:** middleware on routes (`role:admin,officer`)
@@ -239,16 +239,16 @@ All accounts use password: **`password123`**
 
 | Role | Email |
 |---|---|
-| Administrator | `admin@emo.test` |
-| Officer | `maria.officer@emo.test` |
-| Officer | `juan.officer@emo.test` |
-| Staff | `anna.staff@emo.test` |
-| Staff | `mark.staff@emo.test` |
-| Staff | `joy.staff@emo.test` |
-| Staff | `paolo.staff@emo.test` |
-| Staff | `liza.staff@emo.test` |
-| Staff | `ben.staff@emo.test` |
-| Staff | `carla.staff@emo.test` |
+| Administrator | `admin@emd.test` |
+| Officer | `maria.officer@emd.test` |
+| Officer | `juan.officer@emd.test` |
+| Staff | `anna.staff@emd.test` |
+| Staff | `mark.staff@emd.test` |
+| Staff | `joy.staff@emd.test` |
+| Staff | `paolo.staff@emd.test` |
+| Staff | `liza.staff@emd.test` |
+| Staff | `ben.staff@emd.test` |
+| Staff | `carla.staff@emd.test` |
 
 ---
 

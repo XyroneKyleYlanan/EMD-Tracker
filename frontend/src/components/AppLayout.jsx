@@ -81,7 +81,7 @@ export default function AppLayout() {
             <img src={`${import.meta.env.BASE_URL}neu-logo.png`} alt="NEU" className="w-10 h-10 object-contain" />
             <div className="hidden sm:block">
               <div className="text-sm font-semibold text-gray-900 leading-tight">EMD Tracker</div>
-              <div className="text-xs text-gray-500 leading-tight">Events Management Office · New Era University</div>
+              <div className="text-xs text-gray-500 leading-tight">Events Management Department · New Era University</div>
             </div>
           </div>
 

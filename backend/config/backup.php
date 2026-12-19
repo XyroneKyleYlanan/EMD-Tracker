@@ -4,7 +4,7 @@ return [
 
     /*
     | Where backups are saved. Point this at a USB drive or another disk
-    | (e.g. BACKUP_PATH=E:\emo-backups or /Volumes/USB/emo-backups) so a
+    | (e.g. BACKUP_PATH=E:\emd-backups or /Volumes/USB/emd-backups) so a
     | broken laptop doesn't take the backups with it.
     */
     'path' => env('BACKUP_PATH', storage_path('app/private/backups')),

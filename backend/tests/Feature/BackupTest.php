@@ -28,7 +28,7 @@ class BackupTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->dir = sys_get_temp_dir().'/emo-backup-test-'.uniqid();
+        $this->dir = sys_get_temp_dir().'/emd-backup-test-'.uniqid();
         config(['backup.path' => $this->dir]);
         Storage::fake('local');
     }
@@ -159,14 +159,14 @@ class BackupTest extends TestCase
     {
         config(['backup.keep' => 1]);
         File::ensureDirectoryExists($this->dir);
-        File::put($this->dir.'/emo-backup-other_db-2020-01-01_000000.zip', 'another database');
-        touch($this->dir.'/emo-backup-other_db-2020-01-01_000000.zip', now()->addYear()->timestamp);
+        File::put($this->dir.'/emd-backup-other_db-2020-01-01_000000.zip', 'another database');
+        touch($this->dir.'/emd-backup-other_db-2020-01-01_000000.zip', now()->addYear()->timestamp);
 
         $path = Backup::create();
         $this->travel(1)->hours();
         Backup::create();
 
-        $this->assertFileExists($this->dir.'/emo-backup-other_db-2020-01-01_000000.zip', 'not pruned by this database');
+        $this->assertFileExists($this->dir.'/emd-backup-other_db-2020-01-01_000000.zip', 'not pruned by this database');
         $this->assertFileDoesNotExist($path);
         $this->assertCount(1, Backup::mine());
         $this->assertSame(DB::getDatabaseName(), Backup::databaseOf(Backup::mine()[0]));
