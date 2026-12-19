@@ -342,7 +342,7 @@ const CELLS = {
   date: (row) => <Td key="date" className="font-semibold">{formatDateRange(row.event_date, row.end_date, formatDayMonth)}</Td>,
   time: (row) => <Td key="time" className="whitespace-nowrap">{formatTimeRange(row.event_time, row.end_time) || <Muted>TBA</Muted>}</Td>,
   event: (row) => <Td key="event"><EventName row={row} /></Td>,
-  type: (row) => <Td key="type"><EventType type={row.event_type} /></Td>,
+  type: (row) => <Td key="type" className="text-center"><EventType type={row.event_type} /></Td>,
   department: (row) => <Td key="department">{row.department}</Td>,
   venue: (row) => <Td key="venue">{row.location || <Muted>TBA</Muted>}</Td>,
   control: (row) => <Td key="control" className="break-words">{row.control_number}</Td>,
