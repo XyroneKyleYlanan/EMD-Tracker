@@ -9,6 +9,7 @@ import ReasonDialog from '../components/ReasonDialog'
 import Tabs from '../components/Tabs'
 import { placeText, slotText } from '../lib/bookings'
 import { formatDateTime } from '../lib/format'
+import { DECLINE_REASONS } from '../lib/options'
 
 const NOTHING = {
   pencil: 'Nothing is waiting for approval.',
@@ -125,7 +126,7 @@ export default function BookingsPage() {
         <ReasonDialog
           title={declining.changes ? 'Decline this change?' : 'Decline this booking?'}
           message={`${declining.department} will see your reason${declining.changes ? ', and the event keeps its slot' : declining.waiting.length ? `, and ${declining.waiting[0]} is next in line` : ''}.`}
-          placeholder="e.g. The venue is under repair"
+          reasons={DECLINE_REASONS}
           action="Decline"
           onClose={() => setDeclining(null)}
           onSend={async (reason) => {

@@ -123,4 +123,4 @@ Files: `frontend/src/pages/SchedulePage.jsx`, new `frontend/src/components/Colum
 
 ## Part 3: after booking
 
-Each gets its own short design first: going online and forgot password, the chatbot, analytics, Google Calendar. Then a full audit, and the paper last.
+Each gets its own short design first: [going online and forgot password](going-online-design.md), the chatbot, analytics, Google Calendar. Then a full audit, and the paper last.

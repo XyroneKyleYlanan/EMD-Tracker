@@ -11,6 +11,7 @@ import ReasonDialog from '../components/ReasonDialog'
 import RowButton from '../components/RowButton'
 import { hasStarted, ordinal, placeText, slotText } from '../lib/bookings'
 import { formatDateShort } from '../lib/format'
+import { BACK_OUT_REASONS } from '../lib/options'
 
 const OPEN = ['pencil', 'waitlisted']
 const EARLIER_ROWS = 10
@@ -140,7 +141,7 @@ export default function MyBookingsPage() {
         <ReasonDialog
           title="Cancel this event?"
           message={`"${backingOut.name}" is already approved. The EMD will be told, and the next department in line gets the slot.`}
-          placeholder="e.g. The speaker is unavailable"
+          reasons={BACK_OUT_REASONS}
           action="Cancel event"
           dismiss="Keep it"
           onClose={() => setBackingOut(null)}
