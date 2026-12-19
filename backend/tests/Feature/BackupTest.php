@@ -267,6 +267,17 @@ class BackupTest extends TestCase
         $this->assertNotContains('update_checks', $tables, 'the backup is from before the change');
     }
 
+    public function test_a_backup_restores_into_an_empty_database(): void
+    {
+        config(['cache.default' => 'database']);
+        Event::factory()->create(['name' => 'Moved to a new computer']);
+        $backup = Backup::create();
+
+        Schema::dropAllTables();
+        $this->artisan('backup:restore', ['file' => $backup, '--force' => true])->assertSuccessful();
+        $this->assertSame(['Moved to a new computer'], Event::pluck('name')->all());
+    }
+
     public function test_restore_rejects_files_that_are_not_backups(): void
     {
         $fake = $this->dir.'/not-a-backup.zip';

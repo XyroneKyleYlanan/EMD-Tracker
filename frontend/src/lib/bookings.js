@@ -18,6 +18,9 @@ export const deleteEventQuestion = (event) => ({
   action: 'Delete',
 })
 
+// In the order they were sent. Online, a later booking can have a smaller id.
+export const oldestFirst = (a, b) => a.created_at.localeCompare(b.created_at) || a.id - b.id
+
 // 1st, 2nd, 3rd, 4th, 11th, 21st
 export function ordinal(n) {
   const tail = n % 100 > 10 && n % 100 < 14 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'

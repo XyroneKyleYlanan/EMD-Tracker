@@ -65,6 +65,15 @@ class Booking extends Model
         $query->whereIn('status', $status);
     }
 
+    /**
+     * In the order they were sent. The id can't say that: the online database
+     * gives each of its servers its own numbers.
+     */
+    public function scopeOldestFirst(Builder $query): void
+    {
+        $query->orderBy('created_at')->orderBy('id');
+    }
+
     // "University Hall Stage", the way an event shows its place.
     public function getLocationAttribute(): string
     {

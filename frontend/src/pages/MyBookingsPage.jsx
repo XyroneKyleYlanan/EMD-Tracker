@@ -9,7 +9,7 @@ import LoadError from '../components/LoadError'
 import ReadinessBadge from '../components/ReadinessBadge'
 import ReasonDialog from '../components/ReasonDialog'
 import RowButton from '../components/RowButton'
-import { hasStarted, ordinal, placeText, slotText } from '../lib/bookings'
+import { hasStarted, oldestFirst, ordinal, placeText, slotText } from '../lib/bookings'
 import { formatDateShort } from '../lib/format'
 import { BACK_OUT_REASONS } from '../lib/options'
 
@@ -57,12 +57,12 @@ export default function MyBookingsPage() {
   const all = bookings || []
   const changeFor = (booking) => all
     .filter((other) => other.changes && other.changes.event_id === booking.event_id)
-    .sort((a, b) => b.id - a.id)[0]
+    .sort(oldestFirst).at(-1)
   const rows = all.filter((b) => !b.changes)
   const isAhead = (b) => OPEN.includes(b.status) || (b.status === 'approved' && b.event_status === 'upcoming')
   const byDate = (a, b) => `${a.event_date}${a.event_time}`.localeCompare(`${b.event_date}${b.event_time}`)
   const ahead = rows.filter(isAhead).sort(byDate)
-  const earlier = rows.filter((b) => !isAhead(b)).sort((a, b) => b.id - a.id)
+  const earlier = rows.filter((b) => !isAhead(b)).sort((a, b) => oldestFirst(b, a))
 
   function actionsFor(booking) {
     if (booking.status === 'waitlisted') {

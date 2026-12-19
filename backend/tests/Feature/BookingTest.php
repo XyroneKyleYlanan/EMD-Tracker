@@ -237,6 +237,26 @@ class BookingTest extends TestCase
         $this->book($this->cas)->assertStatus(409);
     }
 
+    // Online, the database's servers each hand out their own numbers, so a later
+    // booking can have a smaller id. Only the time says who was first.
+    public function test_the_line_follows_the_time_people_joined_not_their_ids(): void
+    {
+        $holder = $this->booked($this->cas);
+        $late = $this->waits($this->ced);
+        $early = $this->waits($this->con);
+        Booking::whereKey($late->id)->update(['created_at' => now()->addMinute()]);
+
+        Sanctum::actingAs($this->con);
+        $this->assertSame(1, $this->getJson('/api/bookings')->json('bookings.0.place'));
+        Sanctum::actingAs($this->officer);
+        $rows = collect($this->getJson('/api/bookings')->json('bookings'));
+        $this->assertSame(['CON', 'CED'], $rows->firstWhere('id', $holder->id)['waiting']);
+        $this->assertSame('CED', $rows->first()['department'], 'newest first');
+
+        $this->act($this->cas, $holder, 'cancel')->assertOk();
+        $this->assertSame(['pencil', 'waitlisted'], [$early->fresh()->status, $late->fresh()->status]);
+    }
+
     public function test_two_in_line_with_different_hours_both_get_in(): void
     {
         $booking = $this->booked($this->cas);

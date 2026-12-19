@@ -48,7 +48,7 @@ class ScheduleTidyTest extends TestCase
         Storage::fake('local');
         $venue = Venue::create(['name' => 'Multimedia room C']);
         Venue::create(['name' => 'School Corridors']);
-        $duplicate = Venue::create(['name' => 'School corridors']);
+        $duplicate = Venue::create(['name' => 'School  corridors']);
         $event = Event::factory()->scheduleOnly()->create([
             'name' => 'Family Fun Day - HINDI NA PO TULOY ITO', 'department' => 'College of law',
             'venue_id' => $venue->id, 'venue_details' => 'rm 201', 'remarks' => 'resched oct 22',
@@ -62,7 +62,7 @@ class ScheduleTidyTest extends TestCase
         $this->assertSame(['Family Fun Day', 'College of Law', 'Room 201', 'Resched Oct 22 · Hindi na po tuloy ito', 'cancelled'],
             [$event->name, $event->department, $event->venue_details, $event->remarks, $event->status]);
         $this->assertSame('Multimedia Room C', $venue->fresh()->name);
-        $this->assertSame('School corridors', $duplicate->fresh()->name, 'not renamed onto an existing venue');
+        $this->assertSame('School  corridors', $duplicate->fresh()->name, 'not renamed onto an existing venue');
 
         $this->artisan('schedule:tidy')->expectsOutputToContain('(not renamed')->assertSuccessful();
         $this->assertSame(1, count(ScheduleTidy::run(true)), 'only the duplicate venue is left');

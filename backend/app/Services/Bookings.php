@@ -180,7 +180,7 @@ class Bookings
      */
     public static function advance(?int $venueId): void
     {
-        foreach (Booking::status('waitlisted')->where('venue_id', $venueId)->orderBy('id')->get() as $waiting) {
+        foreach (Booking::status('waitlisted')->where('venue_id', $venueId)->oldestFirst()->get() as $waiting) {
             if (! $waiting->hasStarted() && VenueSlots::conflicts($waiting->asEvent())->isEmpty()) {
                 $waiting->update(['status' => 'pencil']);
                 self::tellDepartment($waiting, 'moved-up');
@@ -192,7 +192,7 @@ class Bookings
     // Everyone waiting for any slot, first to join first.
     public static function waitlist(): Collection
     {
-        return Booking::with(['department', 'venue'])->status('waitlisted')->orderBy('id')->get();
+        return Booking::with(['department', 'venue'])->status('waitlisted')->oldestFirst()->get();
     }
 
     /**

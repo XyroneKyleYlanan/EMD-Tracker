@@ -47,9 +47,10 @@ Artisan::command('backup:restore {file? : Backup file name, snapshot name, or pa
         return $this->info('Cancelled. Nothing was changed.');
     }
 
-    // The current data is saved first, so a wrong restore can be undone.
+    // The current data is saved first, so a wrong restore can be undone. A new
+    // computer's empty database has nothing to save.
     try {
-        $this->info('Current data saved first: '.basename(Backup::create('before-restore-'.now()->format('Y-m-d_His_v'))));
+        Backup::isEmpty() || $this->info('Current data saved first: '.basename(Backup::create('before-restore-'.now()->format('Y-m-d_His_v'))));
     } catch (Throwable $e) {
         $this->warn("Couldn't save the current data first: {$e->getMessage()}");
         // Nobody is there to ask (the office setup uses --force), so nothing is replaced.

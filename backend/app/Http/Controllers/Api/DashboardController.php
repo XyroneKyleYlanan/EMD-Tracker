@@ -89,7 +89,7 @@ class DashboardController extends Controller
         return [
             'today' => $today->toDateString(),
             // Oldest first: they've waited the longest.
-            'waitingBookings' => Booking::with(['department', 'venue'])->status('pencil')->orderBy('id')->get()->map(fn (Booking $b) => [
+            'waitingBookings' => Booking::with(['department', 'venue'])->status('pencil')->oldestFirst()->get()->map(fn (Booking $b) => [
                 'id' => $b->id,
                 'name' => $b->name,
                 'department' => $b->department->label(),

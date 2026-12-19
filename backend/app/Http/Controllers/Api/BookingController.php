@@ -32,7 +32,7 @@ class BookingController extends Controller
         $waitlist = Bookings::waitlist();
         $bookings = fn () => Booking::with(self::SHOWN)
             ->when($user->isDepartment(), fn ($q) => $q->where('department_id', $user->department_id))
-            ->latest('id');
+            ->latest()->latest('id');
 
         return response()->json(['bookings' => $bookings()->status(...Booking::OPEN)->get()
             ->concat($bookings()->whereNotIn('status', Booking::OPEN)->limit(200)->get())

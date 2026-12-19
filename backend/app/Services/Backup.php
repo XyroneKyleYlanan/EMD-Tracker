@@ -208,6 +208,11 @@ class Backup
         ];
     }
 
+    public static function isEmpty(): bool
+    {
+        return self::tables() === [];
+    }
+
     private static function tables(): array
     {
         return DB::getDriverName() === 'sqlite'

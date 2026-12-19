@@ -7,7 +7,7 @@ import LoadError from '../components/LoadError'
 import ReadinessBadge from '../components/ReadinessBadge'
 import ReasonDialog from '../components/ReasonDialog'
 import Tabs from '../components/Tabs'
-import { placeText, slotLines, slotText } from '../lib/bookings'
+import { oldestFirst, placeText, slotLines, slotText } from '../lib/bookings'
 import { formatDateTime } from '../lib/format'
 import { DECLINE_REASONS } from '../lib/options'
 
@@ -65,8 +65,8 @@ export default function BookingsPage() {
   const all = bookings || []
   const lists = {
     // Oldest first: they've waited the longest.
-    pencil: all.filter((b) => b.status === 'pencil').sort((a, b) => a.id - b.id),
-    waitlisted: all.filter((b) => b.status === 'waitlisted').sort((a, b) => a.event_date.localeCompare(b.event_date) || a.id - b.id),
+    pencil: all.filter((b) => b.status === 'pencil').sort(oldestFirst),
+    waitlisted: all.filter((b) => b.status === 'waitlisted').sort((a, b) => a.event_date.localeCompare(b.event_date) || oldestFirst(a, b)),
     answered: all.filter((b) => !['pencil', 'waitlisted'].includes(b.status)),
   }
   const count = (key) => (bookings ? ` (${lists[key].length})` : '')

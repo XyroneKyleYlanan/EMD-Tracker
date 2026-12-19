@@ -159,10 +159,24 @@ I can't create accounts or type passwords for you. I'll give the exact clicks fo
 ## Order of work
 
 1. Forgot password, on localhost. (done)
-2. The database test on TiDB.
+2. The database test on TiDB. (done, see below)
 3. Files, backups, emails and the safety list.
 4. The update command, then the first online version on `vercel.app`.
 5. The real domain.
+
+## What the database test showed
+
+Run on December 19, 2026 on a Mac, with TiDB 8.5.3 (what new TiDB Cloud databases get) and two database servers, like online.
+
+- **All 174 tests pass on TiDB**, and the pages work in the browser.
+- **Our data moves there and back unchanged**, with our own backup: 392 events and all 15 links between tables, in 9 seconds.
+- **Two bookings still can't share a slot**, even through two different database servers: 10 people saving the same slot at once, 10 times, always one winner.
+- **One problem found and fixed.** Each TiDB server hands out its own numbers, so a later booking can get a smaller number. The waitlist used those numbers to know who was first. It now uses the time they joined.
+- **Another one found and fixed:** a backup couldn't be restored into an empty database, which is what a new computer or a new online database is.
+- **The free plan is enough.** Opening a page uses about 10 of the 50 million free units a month.
+- TiDB is slow at creating tables, so an update that changes the database takes longer. Normal use isn't affected: pages answered in under 0.1 seconds.
+
+**Rule for new code:** never use an id to tell what came first. Use the time.
 
 ## Left to the builder
 
