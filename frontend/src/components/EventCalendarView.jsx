@@ -3,7 +3,8 @@ import dayGridPlugin from '@fullcalendar/daygrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import { addDays } from '../lib/dates'
 import { formatTimeRange } from '../lib/format'
-import { BADGES, READINESS_HEX } from '../lib/readiness'
+import { BADGES } from '../lib/readiness'
+import ReadinessBadge from './ReadinessBadge'
 
 const LEGEND = ['green', 'yellow', 'red', 'scheduled', 'completed', 'cancelled']
 // Days with more events than this keep each name on one line.
@@ -53,19 +54,14 @@ export default function EventCalendarView({ events, month, onMonth, onSelect }) 
           const badge = BADGES[ev.readiness] || BADGES.yellow
           const tooltip = `${ev.name}\n${formatTimeRange(ev.event_time, ev.end_time) || 'Time TBA'} · ${ev.location || 'Venue TBA'}\n${[ev.ongoing && 'Ongoing', badge.label].filter(Boolean).join(' · ')}`
           return (
-            <div title={tooltip} style={{ borderLeftColor: READINESS_HEX[ev.readiness] }} className={`w-full px-1.5 py-0.5 rounded-md border border-l-[3px] text-[11px] font-medium leading-snug cursor-pointer ${badge.classes} ${ev.readiness === 'cancelled' ? 'line-through' : ''}`}>
+            <div title={tooltip} className={`w-full px-1.5 py-0.5 rounded-md border text-[11px] font-medium leading-snug cursor-pointer ${badge.classes} ${ev.readiness === 'cancelled' ? 'line-through' : ''}`}>
               <div className={perDay[ev.event_date] > ROOMY ? 'fc-name truncate' : 'fc-name line-clamp-2 whitespace-normal'}>{ev.name}</div>
             </div>
           )
         }}
       />
-      <ul aria-label="What the colors mean" className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-gray-600">
-        {LEGEND.map((key) => (
-          <li key={key} className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: READINESS_HEX[key] }} />
-            <span className={key === 'cancelled' ? 'line-through' : ''}>{BADGES[key].label}</span>
-          </li>
-        ))}
+      <ul aria-label="What the colors mean" className="mt-4 flex flex-wrap items-center gap-1.5">
+        {LEGEND.map((key) => <li key={key} className="flex"><ReadinessBadge readiness={key} size="sm" /></li>)}
       </ul>
     </div>
   )

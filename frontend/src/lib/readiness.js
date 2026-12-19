@@ -1,11 +1,9 @@
-// Solid readiness colors, for the edge of a calendar event and the donut chart.
+// Solid readiness colors, for the donut chart.
 export const READINESS_HEX = {
   green: '#059669',
   yellow: '#d97706',
   red: '#dc2626',
   completed: '#64748b',
-  scheduled: '#0891b2',
-  cancelled: '#9ca3af',
 }
 
 // The name and color of every status, the same wherever it's shown.
