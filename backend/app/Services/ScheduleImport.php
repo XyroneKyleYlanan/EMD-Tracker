@@ -15,7 +15,7 @@ use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 /**
- * One-time import of the EMO's schedule spreadsheet (one tab per year, columns
+ * One-time import of the office's schedule spreadsheet (one tab per year, columns
  * DATE, TIME, EVENT, DEPARTMENT, VENUE, CONTROL #, REMARKS, and optionally TYPE).
  * The sheet was typed by hand, so anything that can't be read with confidence is
  * imported as far as possible and listed for a person to review, rather than

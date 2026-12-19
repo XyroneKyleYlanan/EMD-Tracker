@@ -7,8 +7,8 @@ use App\Models\Venue;
 use Illuminate\Database\Seeder;
 
 /**
- * Buildings (with the colors from the EMO's schedule sheet) and the venues used
- * most often. The EMO adds new venues from the event form as they come up.
+ * Buildings (with the colors from the office's schedule sheet) and the venues used
+ * most often. The office adds new venues from the event form as they come up.
  */
 class VenueSeeder extends Seeder
 {

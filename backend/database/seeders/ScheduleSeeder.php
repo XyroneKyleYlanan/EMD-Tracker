@@ -8,7 +8,7 @@ use App\Models\Venue;
 use Illuminate\Database\Seeder;
 
 /**
- * Sample entries for the Schedule page: other offices' bookings that the EMO
+ * Sample entries for the Schedule page: other offices' bookings that the office
  * schedules but doesn't prepare. All fictional; real data is never seeded.
  */
 class ScheduleSeeder extends Seeder

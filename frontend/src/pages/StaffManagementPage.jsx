@@ -112,7 +112,7 @@ export default function StaffManagementPage() {
           <h1 className="text-2xl md:text-3xl font-semibold text-gray-900">Accounts</h1>
           <p className="text-sm text-gray-500 mt-1">
             {loadError
-              ? 'Accounts for everyone who uses EMO Tracker.'
+              ? 'Accounts for everyone who uses EMD Tracker.'
               : loading && users.length === 0
                 ? ' ' // keeps the line's height until the counts are known
                 : `${counts.deactivated ? `${counts.active} active` : `${counts.total} total`} · ${counts.admin} admin${counts.admin === 1 ? '' : 's'} · ${counts.officer} officer${counts.officer === 1 ? '' : 's'} · ${counts.staff} staff${counts.deactivated ? ` · ${counts.deactivated} deactivated` : ''}`}

@@ -7,11 +7,11 @@ export default function LoadError({ error, onRetry, className = '' }) {
   return (
     <div role="alert" className={`bg-white rounded-xl border border-gray-200 p-8 text-center ${className}`}>
       <p className="text-sm font-medium text-gray-900">
-        {unreachable ? "Can't reach the EMO Tracker server." : 'Something went wrong while loading this.'}
+        {unreachable ? "Can't reach the EMD Tracker server." : 'Something went wrong while loading this.'}
       </p>
       <p className="text-sm text-gray-500 mt-1">
         {unreachable
-          ? 'Check your connection, and that EMO Tracker is still running, then try again.'
+          ? 'Check your connection, and that EMD Tracker is still running, then try again.'
           : 'Please try again. If it keeps happening, let the administrator know.'}
       </p>
       {onRetry && (

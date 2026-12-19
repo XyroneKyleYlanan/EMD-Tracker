@@ -78,6 +78,52 @@ class BackupTest extends TestCase
         $this->assertSame(['Kept'], Event::pluck('name')->all());
     }
 
+    public function test_a_wrong_restore_can_be_undone(): void
+    {
+        Event::factory()->create(['name' => 'Last month']);
+        Backup::create('last-month');
+        Event::query()->delete();
+        Event::factory()->create(['name' => 'Today']);
+
+        $this->artisan('backup:restore', ['file' => 'last-month', '--force' => true])->assertSuccessful();
+        $this->assertSame(['Last month'], Event::pluck('name')->all());
+
+        $saved = collect(Backup::all())->first(fn ($file) => str_contains($file, '-before-restore-'));
+        $this->artisan('backup:restore', ['file' => basename($saved), '--force' => true])->assertSuccessful();
+        $this->assertSame(['Today'], Event::pluck('name')->all());
+    }
+
+    public function test_restoring_an_old_backup_never_deletes_it_first(): void
+    {
+        Event::factory()->create(['name' => 'Kept']);
+        $this->travelTo(today()->setTime(8, 0));
+        $oldest = Backup::create();
+        touch($oldest, now()->subMonth()->timestamp);
+        $this->travelTo(today()->setTime(9, 0));
+        Backup::create();
+
+        // An old backup copied back into a folder that already has enough of them.
+        config(['backup.keep' => 1]);
+        Event::query()->delete();
+        $this->artisan('backup:restore', ['file' => basename($oldest), '--force' => true])->assertSuccessful();
+
+        $this->assertSame(['Kept'], Event::pluck('name')->all());
+    }
+
+    public function test_a_forced_restore_stops_when_the_current_data_cannot_be_saved(): void
+    {
+        Event::factory()->create(['name' => 'Old']);
+        $file = Backup::create('old');
+        Event::query()->delete();
+        Event::factory()->create(['name' => 'Entered today']);
+
+        // Like a USB drive for backups that was unplugged.
+        config(['backup.path' => $file.'/not-a-folder']);
+        $this->artisan('backup:restore', ['file' => $file, '--force' => true])->assertFailed();
+
+        $this->assertSame(['Entered today'], Event::pluck('name')->all());
+    }
+
     public function test_only_the_newest_backups_are_kept(): void
     {
         config(['backup.keep' => 2]);

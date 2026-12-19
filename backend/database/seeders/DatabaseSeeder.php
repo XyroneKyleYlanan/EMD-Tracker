@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
         $venue = fn (string $name) => Venue::where('name', $name)->value('id');
 
         $admin = User::create([
-            'name' => 'EMO Administrator',
+            'name' => 'EMD Administrator',
             'email' => 'admin@emo.test',
             'password' => Hash::make('password123'),
             'role' => 'admin',

@@ -25,7 +25,7 @@ export default function LoginPage() {
       navigate(`/${u.role}`, { replace: true })
     } catch (err) {
       const msg = isServerUnreachable(err)
-        ? "Can't reach the EMO Tracker server. Make sure the app is running, then try again."
+        ? "Can't reach the EMD Tracker server. Make sure the app is running, then try again."
         : err.response?.data?.errors?.email?.[0]
           || err.response?.data?.message
           || 'Login failed. Please try again.'
@@ -41,7 +41,7 @@ export default function LoginPage() {
         <div className="flex flex-col items-center gap-3 mb-8">
           <img src={`${import.meta.env.BASE_URL}neu-logo.png`} alt="New Era University" className="w-20 h-20 object-contain" />
           <div className="text-center">
-            <h1 className="text-2xl font-semibold text-gray-900">EMO Tracker</h1>
+            <h1 className="text-2xl font-semibold text-gray-900">EMD Tracker</h1>
             <p className="text-sm text-gray-500">Events Management Office</p>
             <p className="text-xs text-gray-500 mt-0.5">New Era University</p>
           </div>
@@ -49,7 +49,7 @@ export default function LoginPage() {
 
         <div className="bg-white rounded-xl shadow-md border border-gray-200 p-8">
           <h2 className="text-lg font-semibold text-gray-900 mb-1">Sign in</h2>
-          <p className="text-sm text-gray-500 mb-6">Welcome back. Use your EMO credentials.</p>
+          <p className="text-sm text-gray-500 mb-6">Welcome back.</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
@@ -101,7 +101,7 @@ export default function LoginPage() {
         <div className="text-center mt-6 space-y-1">
           <p className="text-xs text-gray-500">Internal use only</p>
           <p className="text-[11px] text-gray-500">
-            © 2026 EMO Tracker · A Capstone Project at New Era University
+            © 2026 EMD Tracker · A Capstone Project at New Era University
           </p>
         </div>
       </div>

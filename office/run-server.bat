@@ -1,6 +1,6 @@
 @echo off
-REM EMO Tracker's server: PHP's built-in web server, serving the app on port 8000
-REM to this laptop and to the other devices on the network. "EMO Tracker.vbs"
+REM EMD Tracker's server: PHP's built-in web server, serving the app on port 8000
+REM to this laptop and to the other devices on the network. "EMD Tracker.vbs"
 REM starts this file hidden, and it keeps running until the laptop shuts down.
 REM Its messages go to backend\storage\logs\server.log.
 setlocal

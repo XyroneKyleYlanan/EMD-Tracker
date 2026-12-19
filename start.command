@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# EMO Tracker - Mac launcher
+# EMD Tracker - Mac launcher
 # Starts the Laravel backend and the React frontend, then opens the browser.
 # Double-click this file in Finder (or run:  bash start.command).
 # Stop it with Control + C, or by closing the Terminal window.
@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 
 echo ""
 echo " ============================================================"
-echo "  EMO Tracker - Starting up..."
+echo "  EMD Tracker - Starting up..."
 echo " ============================================================"
 echo ""
 
@@ -22,7 +22,7 @@ fi
 # after a backup. Usually this just says the database is up to date.
 if ! (cd backend && php artisan app:update-database); then
   echo ""
-  echo " The database couldn't be updated, so EMO Tracker wasn't started."
+  echo " The database couldn't be updated, so EMD Tracker wasn't started."
   echo " The message above says why."
   exit 1
 fi

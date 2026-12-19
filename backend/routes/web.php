@@ -10,7 +10,7 @@ Route::get('/{page?}', function () {
     $app = public_path('app/index.html');
 
     if (! is_file($app)) {
-        return response('EMO Tracker\'s screens are not built yet. In the frontend folder, run: npm run build', 503)
+        return response('EMD Tracker\'s screens are not built yet. In the frontend folder, run: npm run build', 503)
             ->header('Content-Type', 'text/plain');
     }
 

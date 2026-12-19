@@ -1,4 +1,4 @@
-# EMO Tracker
+# EMD Tracker
 
 A web application for event planning and task management with rule-based event readiness classification, built for the Events Management Office of New Era University.
 
@@ -20,7 +20,7 @@ A web application for event planning and task management with rule-based event r
 
 ## Features
 
-1. **Event Planning & Scheduling** — Calendar and list views, plus a Schedule page laid out like the EMO's sheet (one tab per year, colored by building), with month, venue and type filters. Every event is Internal or External, shows its status (Upcoming, Ongoing, Completed, Cancelled), and notes when it was rescheduled
+1. **Event Planning & Scheduling** — Calendar and list views, plus a Schedule page laid out like the office's sheet (one year at a time, colored by building), where every column header opens its own filter. Every event is Internal or External, shows its status (Upcoming, Ongoing, Completed, Cancelled), and notes when it was rescheduled
 2. **Task Assignment & Tracking** — Tasks per event, each with an owner, due date, priority and status; everyone has a My tasks page
 3. **Rule-Based Event Readiness Classification** — Hardcoded On Track / At Risk / Critical rules that also say why, plus an Analytics page
 4. **Reports & Document Management** — PDF event reports, Excel or CSV export of the Schedule, and file upload and download (PDF, Word, Excel, JPG, PNG, up to 10 MB)
@@ -94,7 +94,7 @@ npm install
 
 ## Running the App
 
-> **At the EMO office, use office mode instead:** EMO Tracker starts with Windows and opens from a desktop icon, with no terminal windows and no Node.js on the laptop. See **[office/INSTALL.md](office/INSTALL.md)**. The launchers below are for development.
+> **At the EMO office, use office mode instead:** EMD Tracker starts with Windows and opens from a desktop icon, with no terminal windows and no Node.js on the laptop. See **[office/INSTALL.md](office/INSTALL.md)**. The launchers below are for development.
 
 First make sure **Laragon is running** (open Laragon → "Start All").
 

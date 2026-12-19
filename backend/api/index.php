@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Vercel entry point, only for the EMO's temporary online test. EMO Tracker
+ * Vercel entry point, only for the office's temporary online test. EMD Tracker
  * itself is hosted locally (office mode, start.bat, start.command); none of
  * them use this file.
  *

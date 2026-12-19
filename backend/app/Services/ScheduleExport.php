@@ -12,7 +12,7 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /**
- * One year of the Schedule as a file: an Excel file laid out like the EMO's
+ * One year of the Schedule as a file: an Excel file laid out like the office's
  * own sheet (year title, the same columns, rows colored by building), or a
  * plain CSV file that opens in any spreadsheet or text app. Generated locally
  * (no external service), like the PDF reports.
@@ -22,37 +22,15 @@ class ScheduleExport
     public const HEADERS = ['DATE', 'TIME', 'EVENT', 'TYPE', 'DEPARTMENT', 'VENUE', 'CONTROL #', 'REMARKS'];
 
     /**
-     * The year's events in Schedule order, narrowed the way the Schedule page
-     * narrows them, so the file has exactly the rows on screen: by type, month
-     * (any day of the event in that month), venue ("typed" for "Other / not
-     * listed": places typed in instead of picked from the list), and the search box (the same fields the
-     * page searches, "overlap" included).
+     * The year's events in the order the Schedule page shows them.
      */
-    public static function events(int $year, ?string $type = null, ?string $search = null, ?int $month = null, ?string $venue = null): Collection
+    public static function events(int $year): Collection
     {
-        $monthStart = $month ? sprintf('%d-%02d-01', $year, $month) : null;
-        $monthEnd = $month ? sprintf('%d-%02d-31', $year, $month) : null;
-
-        $events = Event::with('venue.building')
+        return Event::with('venue.building')
             ->whereYear('event_date', $year)
             ->orderBy('event_date')
             ->orderBy('event_time')
             ->get();
-
-        // Overlaps are found among the whole year, as on the page, before any filter.
-        $search = mb_strtolower(trim((string) $search));
-        $clashes = $search === '' ? [] : VenueClashes::within($events);
-
-        return $events
-            ->filter(fn (Event $e) => ! $type || $e->event_type === $type)
-            ->filter(fn (Event $e) => ! $month || ($e->event_date->toDateString() <= $monthEnd
-                && ($e->end_date ?? $e->event_date)->toDateString() >= $monthStart))
-            ->filter(fn (Event $e) => ! $venue || ($venue === 'typed' ? $e->venue_id === null : $e->venue_id === (int) $venue))
-            ->filter(fn (Event $e) => $search === '' || collect([
-                $e->name, $e->event_type, $e->department, $e->location, $e->control_number, $e->remarks,
-                $e->status === 'upcoming' && ! empty($clashes[$e->id]) ? 'overlap' : null,
-            ])->contains(fn ($value) => $value !== null && str_contains(mb_strtolower($value), $search)))
-            ->values();
     }
 
     /** @param  string|null  $note  what the rows were narrowed to, shown after the year */
@@ -137,7 +115,7 @@ class ScheduleExport
         ];
     }
 
-    // "October 2", "October 11–13", or "October 30 – November 1", like the EMO's sheet.
+    // "October 2", "October 11–13", or "October 30 – November 1", like the office's sheet.
     private static function dateLabel(Carbon $start, ?Carbon $end): string
     {
         if (! $end || $end->equalTo($start)) {

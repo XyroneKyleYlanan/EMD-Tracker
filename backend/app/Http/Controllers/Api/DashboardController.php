@@ -57,7 +57,7 @@ class DashboardController extends Controller
         $today = today();
         $weekEnd = today()->addDays(6);
 
-        // Upcoming events the EMO prepares, and how their preparation is going.
+        // Upcoming events the office prepares, and how their preparation is going.
         $prepared = Event::with([Event::READINESS_TASKS, 'venue:id,name'])
             ->where('needs_preparation', true)
             ->where('status', 'upcoming')

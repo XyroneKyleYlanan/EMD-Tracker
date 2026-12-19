@@ -4,17 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Event;
-use App\Models\Venue;
 use App\Services\ScheduleExport;
 use App\Services\VenueClashes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The EMO's schedule sheet: every NEU event for a year, visible to all roles.
+ * The office's schedule sheet: every NEU event for a year, visible to all roles.
  */
 class ScheduleController extends Controller
 {
@@ -44,7 +42,7 @@ class ScheduleController extends Controller
             'original_date' => $e->original_date?->toDateString(),
             'original_time' => $e->original_time,
             'location' => $e->location,
-            'venue_id' => $e->venue_id,
+            'venue' => $e->venue?->name,
             'building' => $e->venue?->building?->only(['id', 'name', 'color']),
             'control_number' => $e->control_number,
             'remarks' => $e->remarks,
@@ -59,47 +57,35 @@ class ScheduleController extends Controller
     }
 
     /**
-     * The year as an Excel (.xlsx, the default) or CSV file, with only the rows
-     * the page shows when its type, month or venue filter or search is in use.
+     * The year as an Excel (.xlsx, the default) or CSV file. When the page is
+     * filtered it sends the rows it shows (ids), so the file always matches it.
      */
     public function export(Request $request): Response
     {
         $request->validate([
             'format' => ['nullable', Rule::in(['xlsx', 'csv'])],
-            'type' => ['nullable', Rule::in(['internal', 'external'])],
-            'search' => ['nullable', 'string', 'max:255'],
-            'month' => ['nullable', 'integer', 'between:1,12'],
-            'venue' => ['nullable', 'regex:/^(typed|[1-9][0-9]*)$/'],
+            // Sent but empty means no rows on screen, which isn't the whole year.
+            'ids' => ['sometimes', 'required', 'string', 'regex:/^\d+(,\d+)*$/'],
         ]);
         $year = (int) $request->input('year', today()->year);
         $format = $request->input('format', 'xlsx');
-        $type = $request->input('type');
-        $search = trim((string) $request->input('search'));
-        $month = $request->filled('month') ? (int) $request->input('month') : null;
-        $venue = $request->input('venue');
-        $monthName = $month ? Carbon::create($year, $month)->format('F') : null;
 
-        $events = ScheduleExport::events($year, $type, $search, $month, $venue);
-        $note = implode(' · ', array_filter([
-            $monthName,
-            match (true) {
-                ! $venue => null,
-                $venue === 'typed' => 'Other / not listed',
-                default => Venue::find($venue)?->name,
-            },
-            $type ? ucfirst($type).' events' : null,
-            $search !== '' ? "Search: \"{$search}\"" : null,
-        ]));
-        $name = implode('-', array_filter([
-            'emo-schedule', $year, $monthName ? strtolower($monthName) : null, $type, ($venue || $search !== '') ? 'filtered' : null,
-        ]));
+        $events = ScheduleExport::events($year);
+        $note = null;
+        $name = "emd-schedule-{$year}";
+        if ($request->filled('ids')) {
+            $total = $events->count();
+            $events = $events->whereIn('id', explode(',', $request->input('ids')))->values();
+            $note = "{$events->count()} of {$total} events";
+            $name .= '-filtered';
+        }
 
         return $format === 'csv'
             ? response(ScheduleExport::csv($events), 200, [
                 'Content-Type' => 'text/csv; charset=UTF-8',
                 'Content-Disposition' => "attachment; filename=\"{$name}.csv\"",
             ])
-            : response(ScheduleExport::xlsx($year, $events, $note ?: null), 200, [
+            : response(ScheduleExport::xlsx($year, $events, $note), 200, [
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 'Content-Disposition' => "attachment; filename=\"{$name}.xlsx\"",
             ]);

@@ -363,9 +363,9 @@ export default function EventFormDialog({ event, onClose, onSaved }) {
               className="mt-0.5 rounded-md border-gray-300 text-neu-green focus:ring-neu-green"
             />
             <span className="text-sm">
-              <span className="font-medium text-gray-900">The EMO prepares this event</span>
+              <span className="font-medium text-gray-900">The office prepares this event</span>
               <span className="block text-xs text-gray-500 mt-0.5">
-                Tracks its readiness (On Track / At Risk / Critical). Leave off for bookings the EMO only schedules.
+                Tracks its readiness (On Track / At Risk / Critical). Leave off for bookings the office only schedules.
               </span>
             </span>
           </label>

@@ -4,7 +4,7 @@ import { formatRescheduledFrom } from '../lib/format'
 /**
  * The one rule for an event's badges, used on every page:
  * Cancelled or Completed; otherwise Ongoing while it runs, plus its readiness
- * if the EMO prepares it. The Schedule page leaves out "Scheduled" (every row
+ * if the office prepares it. The Schedule page leaves out "Scheduled" (every row
  * there is a booking) and "Completed" (the date already says so).
  */
 export default function EventBadges({ event, size = 'md', showScheduled = true, showCompleted = true }) {

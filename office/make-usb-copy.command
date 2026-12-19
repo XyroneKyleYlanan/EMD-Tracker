@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
-DEST="$HOME/Desktop/EMO Tracker USB"
+DEST="$HOME/Desktop/EMD Tracker USB"
 OUT="$DEST/EMOTracker"
 
 echo "1. Building the app's screens..."

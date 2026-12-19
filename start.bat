@@ -1,8 +1,8 @@
 @echo off
-title EMO Tracker - Launcher
+title EMD Tracker - Launcher
 echo.
 echo  ============================================================
-echo   EMO Tracker - Starting up...
+echo   EMD Tracker - Starting up...
 echo  ============================================================
 echo.
 echo  Make sure Laragon is running (Start All button clicked).
@@ -26,7 +26,7 @@ if errorlevel 1 (
 
 php -r "exit(version_compare(PHP_VERSION, '8.3.0', '<') ? 1 : 0);"
 if errorlevel 1 (
-  echo  EMO Tracker needs PHP 8.3 or newer. In Laragon, choose it under Menu, PHP, Version.
+  echo  EMD Tracker needs PHP 8.3 or newer. In Laragon, choose it under Menu, PHP, Version.
   echo.
   pause
   exit /b 1
@@ -39,7 +39,7 @@ php artisan app:update-database
 if errorlevel 1 (
   popd
   echo.
-  echo  The database could not be updated, so EMO Tracker was not started.
+  echo  The database could not be updated, so EMD Tracker was not started.
   echo  Check that Laragon is running, then try again. The message above says why.
   echo.
   pause
@@ -49,11 +49,11 @@ popd
 
 REM Start the Laravel backend in a new window (%~dp0 = the folder this file is in,
 REM so it works whatever the project folder is called). It uses the PHP found above.
-start "EMO Tracker - Backend (Laravel)" /D "%~dp0backend" cmd /k "echo Starting Laravel backend on http://127.0.0.1:8000 && echo. && php artisan serve"
+start "EMD Tracker - Backend (Laravel)" /D "%~dp0backend" cmd /k "echo Starting Laravel backend on http://127.0.0.1:8000 && echo. && php artisan serve"
 
 REM Wait a moment then start the Vite frontend in a new window
 timeout /t 2 /nobreak >NUL
-start "EMO Tracker - Frontend (React)" /D "%~dp0frontend" cmd /k "echo Starting React frontend on http://localhost:5173 && echo. && npm run dev"
+start "EMD Tracker - Frontend (React)" /D "%~dp0frontend" cmd /k "echo Starting React frontend on http://localhost:5173 && echo. && npm run dev"
 
 REM Wait for servers to come up, then open the browser
 echo.
@@ -65,7 +65,7 @@ start http://localhost:5173
 
 echo.
 echo  ============================================================
-echo   EMO Tracker is running!
+echo   EMD Tracker is running!
 echo  ============================================================
 echo.
 echo   Frontend: http://localhost:5173

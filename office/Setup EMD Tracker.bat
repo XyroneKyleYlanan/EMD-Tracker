@@ -1,6 +1,6 @@
 @echo off
-title EMO Tracker - Setup
-REM Sets up EMO Tracker on the office laptop. Run it once after copying the
+title EMD Tracker - Setup
+REM Sets up EMD Tracker on the office laptop. Run it once after copying the
 REM EMOTracker folder (right-click, Run as administrator), and again after
 REM copying in a new version. Laragon must be installed, with MySQL running.
 setlocal EnableDelayedExpansion
@@ -8,7 +8,7 @@ set "OFFICE=%~dp0"
 set "BACKEND=%~dp0..\backend"
 echo.
 echo  ============================================================
-echo   EMO Tracker - Setup
+echo   EMD Tracker - Setup
 echo  ============================================================
 echo.
 
@@ -29,7 +29,7 @@ if defined MISSING (
 )
 echo        OK
 
-echo  [2/7] Checking the EMO Tracker files...
+echo  [2/7] Checking the EMD Tracker files...
 if not exist "%BACKEND%\vendor\autoload.php" (
   echo  The backend\vendor folder is missing. Copy the whole EMOTracker folder again.
   goto failed
@@ -60,7 +60,7 @@ if errorlevel 1 (
   goto failed
 )
 
-echo  [5/7] EMO Tracker's data...
+echo  [5/7] EMD Tracker's data...
 set "DATA="
 for %%F in ("%OFFICE%data\*.zip") do set "DATA=%%~fF"
 if defined DATA (
@@ -83,22 +83,22 @@ net session >NUL 2>&1
 if errorlevel 1 (
   echo        Not run as administrator: when Windows asks whether to allow "php", click Allow.
 ) else (
-  netsh advfirewall firewall delete rule name="EMO Tracker" >NUL 2>&1
-  netsh advfirewall firewall add rule name="EMO Tracker" dir=in action=allow protocol=TCP localport=8000 profile=any >NUL
-  echo        Firewall: other devices on the network may connect to EMO Tracker.
+  netsh advfirewall firewall delete rule name="EMD Tracker" >NUL 2>&1
+  netsh advfirewall firewall add rule name="EMD Tracker" dir=in action=allow protocol=TCP localport=8000 profile=any >NUL
+  echo        Firewall: other devices on the network may connect to EMD Tracker.
 )
 
-echo  [7/7] Starting EMO Tracker...
+echo  [7/7] Starting EMD Tracker...
 REM Started in the background only: the browser opens from the desktop icon, which
 REM also tests the icon (and the browser doesn't run as administrator).
-wscript "%OFFICE%EMO Tracker.vbs" /startup
+wscript "%OFFICE%EMD Tracker.vbs" /startup
 
 echo.
 echo  ============================================================
-echo   Done. Now double-click "EMO Tracker" on the desktop.
+echo   Done. Now double-click "EMD Tracker" on the desktop.
 echo  ============================================================
 echo.
-echo   On this laptop:  the "EMO Tracker" icon, or http://127.0.0.1:8000
+echo   On this laptop:  the "EMD Tracker" icon, or http://127.0.0.1:8000
 echo   Other devices on the same Wi-Fi, one of these addresses:
 for /f "usebackq delims=" %%A in (`powershell -NoProfile -Command "Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | ForEach-Object { $_.IPAddress }"`) do echo                    http://%%A:8000
 echo.

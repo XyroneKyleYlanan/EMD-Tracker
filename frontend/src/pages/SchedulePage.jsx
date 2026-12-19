@@ -6,19 +6,17 @@ import { useAuth } from '../contexts/auth'
 import { useToast } from '../contexts/toast'
 import EventDetailDrawer from '../components/EventDetailDrawer'
 import EventFormDialog from '../components/EventFormDialog'
+import ColumnFilter from '../components/ColumnFilter'
 import EventBadges, { RescheduledNote } from '../components/EventBadges'
+import FilterDialog from '../components/FilterDialog'
 import LoadError from '../components/LoadError'
 import ReadinessBadge from '../components/ReadinessBadge'
-import { ChevronDownIcon, SearchIcon } from '../components/icons'
+import { ChevronDownIcon, FilterIcon, SearchIcon } from '../components/icons'
 import { formatDateRange, formatDayMonth, formatMonthYear, formatTimeRange } from '../lib/format'
+import { COLUMNS, choicesFor, matchesFilters, monthFor } from '../lib/scheduleFilters'
 
 const OTHER_COLOR = '#E5E7EB'
-const TYPE_FILTERS = [['all', 'All'], ['internal', 'Internal'], ['external', 'External']]
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-// The venue filter's value for places typed in instead of picked from the list.
-const NOT_LISTED = 'typed'
-
-// The EMO's schedule sheet: every NEU event, one tab per year, colored by
+// The office's schedule sheet: every NEU event of a year, colored by
 // building. Everyone can view it; only the admin adds and edits events.
 export default function SchedulePage() {
   const { user } = useAuth()
@@ -31,16 +29,15 @@ export default function SchedulePage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
   const [search, setSearch] = useState('')
-  const [type, setType] = useState('all')
-  const [month, setMonth] = useState('all')
-  const [venue, setVenue] = useState('all')
-  const [venueList, setVenueList] = useState({ venues: [], buildings: [] })
+  // Ticked choices per column, e.g. { venue: ['PSB MPH'] }.
+  const [filters, setFilters] = useState({})
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
   const [formOpen, setFormOpen] = useState(false)
   const [editingEvent, setEditingEvent] = useState(null)
 
   // Only the latest request may update the page, so switching years quickly
-  // can't leave one year's events showing under another year's tab.
+  // can't leave one year's events showing as another's.
   const latestRequest = useRef(0)
   function loadSchedule() {
     const request = ++latestRequest.current
@@ -66,26 +63,12 @@ export default function SchedulePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year])
 
-  // The venue filter lists every managed venue, grouped by building like the event form.
-  useEffect(() => {
-    api.get('/venues')
-      .then((res) => setVenueList({ venues: res.data.venues || [], buildings: res.data.buildings || [] }))
-      .catch(() => {})
-  }, [])
-
-  // The file has the rows on screen: the whole year, or only what the filters and search show.
+  // The file has exactly the rows on screen, so a filtered page sends their ids.
   async function handleExport(format) {
-    const params = new URLSearchParams({ year, format })
-    if (type !== 'all') params.set('type', type)
-    if (month !== 'all') params.set('month', month)
-    if (venue !== 'all') params.set('venue', venue)
-    if (query) params.set('search', search.trim())
-    const name = [
-      'emo-schedule', year, month !== 'all' && MONTHS[month - 1].toLowerCase(), type !== 'all' && type,
-      (venue !== 'all' || query) && 'filtered',
-    ].filter(Boolean).join('-')
+    const params = new URLSearchParams({ year: shownYear, format })
+    if (filtered) params.set('ids', rows.map((row) => row.id).join(','))
     try {
-      await downloadFile(`/schedule/export?${params}`, `${name}.${format}`)
+      await downloadFile(`/schedule/export?${params}`, `emd-schedule-${shownYear}.${format}`)
     } catch {
       toast.error('Failed to export the schedule.')
     }
@@ -117,31 +100,35 @@ export default function SchedulePage() {
     toast.success(wasEditing ? 'Event updated.' : `Event "${saved?.name || ''}" added to the schedule.`)
   }
 
-  // The current year and upcoming years get tabs, since upcoming events are the
-  // EMO's focus. Past years move into a dropdown; nothing is ever deleted.
-  const allYears = data?.years || [year]
-  const currentYear = data?.current_year ?? new Date().getFullYear()
-  const recentYears = allYears.filter((y) => y >= currentYear)
-  const olderYears = allYears.filter((y) => y < currentYear).reverse()
-
+  const years = [...(data?.years || [year])].reverse()
+  const allRows = data?.events || []
   const query = search.trim().toLowerCase()
   const shownYear = data?.year ?? year
-  // An event is in every month it runs in (October 30 to November 2 is in both).
-  const monthStart = month !== 'all' && `${shownYear}-${String(month).padStart(2, '0')}-01`
-  const monthEnd = month !== 'all' && `${shownYear}-${String(month).padStart(2, '0')}-31`
-  const rows = (data?.events || []).filter((e) =>
-    (type === 'all' || e.event_type === type) &&
-    (month === 'all' || (e.event_date <= monthEnd && (e.end_date || e.event_date) >= monthStart)) &&
-    (venue === 'all' || (venue === NOT_LISTED ? !e.venue_id : String(e.venue_id) === venue)) &&
+  const rows = allRows.filter((e) =>
+    matchesFilters(e, filters) &&
     (!query || [e.name, e.event_type, e.department, e.location, e.control_number, e.remarks, e.clashes?.length ? 'overlap' : null]
       .some((v) => v && v.toLowerCase().includes(query)))
   )
-  const filtered = type !== 'all' || month !== 'all' || venue !== 'all' || !!query
+  const filterCount = COLUMNS.filter(({ key }) => filters[key]?.length).length
+  const filtered = filterCount > 0 || !!query
   const months = []
   for (const row of rows) {
-    const label = month !== 'all' ? formatMonthYear(monthStart) : formatMonthYear(row.event_date)
-    if (months.at(-1)?.label !== label) months.push({ label, rows: [] })
-    months.at(-1).rows.push(row)
+    const month = monthFor(row, filters)
+    let group = months.find((m) => m.month === month)
+    if (!group) {
+      group = { month, label: formatMonthYear(`${shownYear}-${month.padStart(2, '0')}-01`), rows: [] }
+      months.push(group)
+    }
+    group.rows.push(row)
+  }
+
+  function setColumn(key, values) {
+    setFilters((prev) => ({ ...prev, [key]: values }))
+  }
+
+  function clearAll() {
+    setFilters({})
+    setSearch('')
   }
 
   return (
@@ -155,7 +142,7 @@ export default function SchedulePage() {
         </div>
         {canExport && (
           <div className="flex flex-wrap items-center gap-2">
-            <ExportMenu onExport={handleExport} shown={filtered ? rows.length : null} />
+            <ExportMenu onExport={handleExport} shown={filtered ? rows.length : null} disabled={rows.length === 0} />
             {isAdmin && (
               <Link
                 to="/admin/venues"
@@ -176,82 +163,40 @@ export default function SchedulePage() {
         )}
       </div>
 
-      {/* Years in time order (past, this year, upcoming), the type, month and venue filters on the left; search on the right. */}
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1">
-          {olderYears.length > 0 && (
-            // Our own arrow instead of the browser's, so the spacing is even in every browser.
-            <div className="relative">
-              <select
-                value={olderYears.includes(year) ? year : ''}
-                onChange={(e) => e.target.value && chooseYear(Number(e.target.value))}
-                aria-label="Past years"
-                className={`appearance-none pl-3 pr-8 py-1.5 rounded-md text-sm font-medium border-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-neu-green ${
-                  olderYears.includes(year) ? 'bg-neu-green text-white' : 'bg-transparent text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                <option value="">Past years</option>
-                {olderYears.map((y) => <option key={y} value={y}>{y}</option>)}
-              </select>
-              <ChevronDownIcon
-                width={14}
-                height={14}
-                className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${olderYears.includes(year) ? 'text-white' : 'text-gray-500'}`}
-              />
-            </div>
-          )}
-          {recentYears.map((y) => (
-            <button
-              key={y}
-              onClick={() => chooseYear(y)}
-              className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
-                y === year ? 'bg-neu-green text-white' : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              {y}
-            </button>
-          ))}
+      <div className="flex items-center gap-2 mb-4">
+        <div className="relative flex-shrink-0">
+          <select
+            value={year}
+            onChange={(e) => chooseYear(Number(e.target.value))}
+            aria-label="Year"
+            className="appearance-none pl-3.5 pr-9 py-2.5 border border-gray-300 rounded-lg bg-white text-sm font-medium text-gray-900 cursor-pointer focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent"
+          >
+            {years.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+          <ChevronDownIcon width={14} height={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-gray-500" />
         </div>
 
-        <div role="group" aria-label="Event type" className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1">
-          {TYPE_FILTERS.map(([value, label]) => (
-            <button
-              key={value}
-              onClick={() => setType(value)}
-              aria-pressed={type === value}
-              className={`px-3 py-1.5 rounded-md text-sm font-medium transition ${
-                type === value ? 'bg-neu-green text-white' : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-
-        {/* Month and venue: green while they narrow the schedule, like the chosen year and type. */}
-        <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1 w-full sm:w-auto">
-          <FilterSelect label="Month" value={month} onChange={setMonth} active={month !== 'all'}>
-            <option value="all">All months</option>
-            {MONTHS.map((name, i) => <option key={name} value={String(i + 1)}>{name}</option>)}
-          </FilterSelect>
-          <FilterSelect label="Venue" value={venue} onChange={setVenue} active={venue !== 'all'} className="sm:w-40">
-            <option value="all">All venues</option>
-            <VenueOptions {...venueList} />
-            <option value={NOT_LISTED}>Other / not listed</option>
-          </FilterSelect>
-        </div>
-
-        <div className="relative w-full sm:w-72 sm:ml-auto">
+        <div className="relative flex-1 min-w-0 md:max-w-sm">
           <SearchIcon width={16} height={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search schedule"
-            aria-label="Search schedule"
-            className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent"
+            placeholder="Search"
+            aria-label="Search the schedule"
+            className="w-full pl-9 pr-3 py-2.5 border border-gray-300 rounded-lg bg-white text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent"
           />
         </div>
+
+        {/* Phones show cards, which have no column headers to filter from. */}
+        <button
+          type="button"
+          onClick={() => setFiltersOpen(true)}
+          aria-label={filterCount ? `Filters, ${filterCount} in use` : 'Filters'}
+          className={`md:hidden flex-shrink-0 p-2.5 border rounded-lg bg-white transition ${filterCount ? 'border-neu-green text-neu-green' : 'border-gray-300 text-gray-500'}`}
+        >
+          <FilterIcon width={19} height={19} fill={filterCount ? 'currentColor' : 'none'} />
+        </button>
       </div>
 
       {loadError ? (
@@ -261,16 +206,17 @@ export default function SchedulePage() {
           <div className="h-6 bg-gray-200 rounded-md w-1/4 mb-4"></div>
           <div className="h-64 bg-gray-100 rounded-md"></div>
         </div>
-      ) : rows.length === 0 ? (
+      ) : allRows.length === 0 ? (
         <div className="bg-white rounded-xl border border-gray-200 border-dashed p-10 text-center text-sm text-gray-500">
-          {emptyMessage({ query, type, month, venue, year: shownYear, venues: venueList.venues })}
+          No events scheduled for {shownYear}.
         </div>
       ) : (
         <div className={loading ? 'opacity-60' : ''}>
           {/* Phones get cards so the event name is visible without sideways scrolling. */}
           <div className="md:hidden space-y-5">
+            {filtered && <ShownCount shown={rows.length} total={allRows.length} onClear={clearAll} />}
             {months.map((month) => (
-              <MonthCards key={month.label} month={month} onOpen={setSelectedId} />
+              <MonthCards key={month.month} month={month} onOpen={setSelectedId} />
             ))}
           </div>
 
@@ -288,25 +234,35 @@ export default function SchedulePage() {
               </colgroup>
               <thead className="text-gray-700">
                 <tr>
-                  <th colSpan={8} className="border-b border-gray-300 px-3 py-2 text-center text-lg font-semibold text-gray-900">
-                    {data?.year ?? year}
+                  <th colSpan={8} className="relative border-b border-gray-300 px-3 py-2 text-center text-lg font-semibold text-gray-900">
+                    {shownYear}
+                    {filtered && (
+                      <span className="absolute inset-y-0 right-3 flex items-center">
+                        <ShownCount shown={rows.length} total={allRows.length} onClear={clearAll} />
+                      </span>
+                    )}
                   </th>
                 </tr>
-                <tr className="bg-gray-50 text-[11px] uppercase tracking-wide">
-                  <Th>Date</Th>
-                  <Th>Time</Th>
-                  <Th>Event</Th>
-                  <Th>Type</Th>
-                  <Th>Department</Th>
-                  <Th>Venue</Th>
-                  <Th>Control #</Th>
-                  <Th>Remarks</Th>
+                <tr className="bg-gray-50 text-[11px]">
+                  {COLUMNS.map((column) => (
+                    <th key={column.key} className="border border-gray-300 p-0">
+                      <ColumnFilter
+                        label={column.label}
+                        choices={choicesFor(column, allRows, filters[column.key])}
+                        selected={filters[column.key] || []}
+                        onChange={(values) => setColumn(column.key, values)}
+                      />
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {months.map((month) => (
-                  <MonthRows key={month.label} month={month} onOpen={setSelectedId} />
+                  <MonthRows key={month.month} month={month} onOpen={setSelectedId} />
                 ))}
+                {rows.length === 0 && (
+                  <tr><td colSpan={8} className="p-10 text-center text-sm text-gray-500">No events match.</td></tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -324,6 +280,17 @@ export default function SchedulePage() {
         canDelete={isAdmin}
       />
 
+      {filtersOpen && (
+        <FilterDialog
+          rows={allRows}
+          filters={filters}
+          onChange={setColumn}
+          onClear={() => setFilters({})}
+          onClose={() => setFiltersOpen(false)}
+          shown={rows.length}
+        />
+      )}
+
       {formOpen && (
         <EventFormDialog
           event={editingEvent}
@@ -335,61 +302,13 @@ export default function SchedulePage() {
   )
 }
 
-// What the empty schedule says, in the filters' own words: "No internal events at University Hall in November 2026."
-function emptyMessage({ query, type, month, venue, year, venues }) {
-  if (query) return 'No events match your search.'
-  if (type === 'all' && month === 'all' && venue === 'all') return `No events scheduled for ${year}.`
-  const venueName = venue === NOT_LISTED ? null : venues.find((v) => String(v.id) === venue)?.name
-  return [
-    'No', type !== 'all' && type, 'events',
-    venue === NOT_LISTED ? 'at places not on the venue list' : venueName && `at ${venueName}`,
-    `in ${month !== 'all' ? `${MONTHS[month - 1]} ` : ''}${year}.`,
-  ].filter(Boolean).join(' ')
-}
-
-// A dropdown in the filter bar, styled like "Past years": green while it narrows the schedule.
-// A fixed width (className) keeps a box from growing to fit its longest option.
-function FilterSelect({ label, value, onChange, active, className = '', children }) {
+// "34 of 373 events · Clear", while the schedule is narrowed.
+function ShownCount({ shown, total, onClear }) {
   return (
-    <div className={`relative flex-1 min-w-0 sm:flex-none ${className}`}>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={label}
-        className={`w-full truncate appearance-none pl-3 pr-8 py-1.5 rounded-md text-sm font-medium border-0 cursor-pointer focus:outline-none focus:ring-2 focus:ring-neu-green ${
-          active ? 'bg-neu-green text-white' : 'bg-transparent text-gray-600 hover:bg-gray-100'
-        }`}
-      >
-        {children}
-      </select>
-      <ChevronDownIcon
-        width={14}
-        height={14}
-        className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${active ? 'text-white' : 'text-gray-500'}`}
-      />
-    </div>
-  )
-}
-
-// Venues grouped under their building, the same grouping as the event form's Venue list.
-function VenueOptions({ venues, buildings }) {
-  const unassigned = venues.filter((v) => !v.building_id)
-  return (
-    <>
-      {buildings.map((b) => {
-        const inBuilding = venues.filter((v) => v.building_id === b.id)
-        return inBuilding.length > 0 && (
-          <optgroup key={b.id} label={b.name}>
-            {inBuilding.map((v) => <option key={v.id} value={String(v.id)}>{v.name}</option>)}
-          </optgroup>
-        )
-      })}
-      {unassigned.length > 0 && (
-        <optgroup label="Other venues">
-          {unassigned.map((v) => <option key={v.id} value={String(v.id)}>{v.name}</option>)}
-        </optgroup>
-      )}
-    </>
+    <span className="text-xs font-normal text-gray-500">
+      {shown} of {total} events
+      <button type="button" onClick={onClear} className="ml-2 font-medium text-neu-green hover:underline">Clear</button>
+    </span>
   )
 }
 
@@ -460,7 +379,7 @@ const MENU_WIDTH = 240
 
 // "Export" with a choice of file: Excel keeps the building colors, CSV is plain
 // text that opens in any app. `shown` is the row count when a filter is in use.
-function ExportMenu({ onExport, shown }) {
+function ExportMenu({ onExport, shown, disabled }) {
   const [open, setOpen] = useState(false)
   const [alignRight, setAlignRight] = useState(false)
   const menuRef = useRef(null)
@@ -494,9 +413,10 @@ function ExportMenu({ onExport, shown }) {
     <div ref={menuRef} className="relative">
       <button
         onClick={toggle}
+        disabled={disabled}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="inline-flex items-center gap-1.5 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg transition"
+        className="inline-flex items-center gap-1.5 border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
       >
         Export
         <ChevronDownIcon width={14} height={14} className="text-gray-500" />
@@ -563,10 +483,6 @@ function MonthCards({ month, onOpen }) {
       </div>
     </section>
   )
-}
-
-function Th({ children }) {
-  return <th className="border border-gray-300 px-2.5 py-2 text-left font-semibold whitespace-nowrap">{children}</th>
 }
 
 function Td({ children, className = '' }) {

@@ -28,7 +28,7 @@ class EventFactory extends Factory
     }
 
     /**
-     * A schedule entry the EMO books but doesn't prepare.
+     * A schedule entry the office books but doesn't prepare.
      */
     public function scheduleOnly(): static
     {

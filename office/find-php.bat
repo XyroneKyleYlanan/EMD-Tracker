@@ -14,7 +14,7 @@ if errorlevel 1 (
 )
 php -r "exit(version_compare(PHP_VERSION, '8.3.0', '<') ? 1 : 0);"
 if errorlevel 1 (
-  echo  EMO Tracker needs PHP 8.3 or newer. In Laragon: Menu, PHP, Version, then choose 8.3 or 8.4.
+  echo  EMD Tracker needs PHP 8.3 or newer. In Laragon: Menu, PHP, Version, then choose 8.3 or 8.4.
   exit /b 1
 )
 exit /b 0

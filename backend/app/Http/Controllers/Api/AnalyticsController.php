@@ -70,7 +70,7 @@ class AnalyticsController extends Controller
         ];
     }
 
-    // Readiness only covers events the EMO prepares; schedule-only and cancelled events are left out.
+    // Readiness only covers events the office prepares; schedule-only and cancelled events are left out.
     private function preparation($events): array
     {
         $totalTasks = $events->sum(fn ($e) => $e->tasks->count());

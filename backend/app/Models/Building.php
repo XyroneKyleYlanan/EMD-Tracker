@@ -11,7 +11,7 @@ class Building extends Model
 
     /**
      * Light, sheet-style colors (Google Sheets' two lightest rows, which the
-     * EMO's schedule already uses), in hue order. Every one keeps the
+     * office's schedule already uses), in hue order. Every one keeps the
      * Schedule's text and small notes readable (contrast of 4.5:1 or more).
      */
     public const PALETTE = [

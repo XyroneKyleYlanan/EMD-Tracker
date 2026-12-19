@@ -1,4 +1,4 @@
-# EMO Tracker — Project Overview
+# EMD Tracker — Project Overview
 
 > Architectural reference document. Use this to familiarize yourself or your team with the full app, and as a quick lookup during defense.
 

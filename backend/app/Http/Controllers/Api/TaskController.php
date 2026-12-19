@@ -79,7 +79,7 @@ class TaskController extends Controller
             'assigned_to' => $data['assigned_to'] ?? null,
         ]);
 
-        // Planning tasks for an event means the EMO is preparing it.
+        // Planning tasks for an event means the office is preparing it.
         if (! $event->needs_preparation) {
             $event->update(['needs_preparation' => true]);
         }

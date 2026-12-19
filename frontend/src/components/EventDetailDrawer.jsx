@@ -123,7 +123,7 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
       fetchEvent()
     } catch (err) {
       const msg = isServerUnreachable(err)
-        ? "Can't reach the EMO Tracker server, so the file wasn't uploaded."
+        ? "Can't reach the EMD Tracker server, so the file wasn't uploaded."
         : err.response?.data?.errors?.file?.[0] || err.response?.data?.message || 'Upload failed.'
       setUploadError(msg)
       toast.error(msg)
@@ -285,7 +285,7 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
                   {!event.needs_preparation && event.status === 'upcoming' && (
                     <div className="mb-3 p-2.5 bg-cyan-50 border border-cyan-100 rounded-lg text-xs text-cyan-900">
                       <span className="font-semibold">Schedule only.</span>{' '}
-                      The EMO isn't tracking this event's readiness. Adding a task starts tracking it.
+                      The office isn't tracking this event's readiness. Adding a task starts tracking it.
                     </div>
                   )}
                   {event.status === 'cancelled' && (

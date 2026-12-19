@@ -10,7 +10,7 @@ namespace App\Services;
  */
 class TextTidy
 {
-    // Typos and inconsistent spellings found in the EMO's sheet (case-insensitive, whole words).
+    // Typos and inconsistent spellings found in the office's sheet (case-insensitive, whole words).
     private const FIXES = [
         'assestment' => 'assessment', 'counceling' => 'counseling', 'criminilogy' => 'criminology',
         'pinninig' => 'pinning', 'gratittude' => 'gratitude', 'emphatize' => 'empathize',

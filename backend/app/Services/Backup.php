@@ -13,7 +13,7 @@ use Throwable;
 use ZipArchive;
 
 /**
- * Backs up everything the EMO would lose with the laptop: the database and the
+ * Backs up everything the office would lose with the laptop: the database and the
  * uploaded documents, in one .zip. Written in plain PHP (no mysqldump), so it
  * works the same on Laragon, Homebrew, or any machine that can run the app.
  */
@@ -85,7 +85,10 @@ class Backup
         }
 
         $zip->close();
-        self::prune();
+        // Named snapshots aren't counted, so saving one never removes a daily backup.
+        if (! $label) {
+            self::prune();
+        }
 
         return $path;
     }

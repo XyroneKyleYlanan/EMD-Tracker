@@ -1,6 +1,6 @@
-' EMO Tracker's launcher. The desktop icon runs it, and so does Windows when
+' EMD Tracker's launcher. The desktop icon runs it, and so does Windows when
 ' it starts (with "/startup"). It makes sure the database (Laragon's MySQL)
-' and EMO Tracker's server are running, then opens EMO Tracker in the browser.
+' and EMD Tracker's server are running, then opens EMD Tracker in the browser.
 ' At startup it only starts them, without opening the browser.
 Option Explicit
 
@@ -28,7 +28,7 @@ If Not IsRunning("mysqld.exe") Then
   Next
 End If
 
-' 2. EMO Tracker's server, in a hidden window.
+' 2. EMD Tracker's server, in a hidden window.
 If Not IsUp() Then
   shell.Run """" & here & "\run-server.bat""", 0, False
   For i = 1 To 40
@@ -39,14 +39,14 @@ End If
 
 If Not IsUp() Then
   If Not atStartup Then
-    MsgBox "EMO Tracker could not start." & vbCrLf & vbCrLf & _
+    MsgBox "EMD Tracker could not start." & vbCrLf & vbCrLf & _
       "Restart the laptop and try again. If it still doesn't open, " & _
-      "ask the EMO Tracker team for help.", vbExclamation, "EMO Tracker"
+      "ask the EMD Tracker team for help.", vbExclamation, "EMD Tracker"
   End If
   WScript.Quit 1
 End If
 
-' 3. Open EMO Tracker in the browser.
+' 3. Open EMD Tracker in the browser.
 If Not atStartup Then shell.Run APP_ADDRESS
 
 ' Whether a program is running, by its file name.
@@ -57,7 +57,7 @@ Function IsRunning(name)
   IsRunning = (found.Count > 0)
 End Function
 
-' Whether EMO Tracker's server answers.
+' Whether EMD Tracker's server answers.
 Function IsUp()
   Dim http
   IsUp = False

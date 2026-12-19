@@ -49,7 +49,13 @@ Artisan::command('backup:restore {file? : Backup file name, snapshot name, or pa
         $this->info('Current data saved first: '.basename(Backup::create('before-restore-'.now()->format('Y-m-d_His_v'))));
     } catch (Throwable $e) {
         $this->warn("Couldn't save the current data first: {$e->getMessage()}");
-        if (! $this->option('force') && ! $this->confirm('Restore anyway? The current data cannot be brought back.')) {
+        // Nobody is there to ask (the office setup uses --force), so nothing is replaced.
+        if ($this->option('force')) {
+            $this->error('Stopped. Nothing was changed.');
+
+            return 1;
+        }
+        if (! $this->confirm('Restore anyway? The current data cannot be brought back.')) {
             return $this->info('Cancelled. Nothing was changed.');
         }
     }
@@ -132,7 +138,7 @@ Artisan::command('schedule:import {file : The schedule spreadsheet (.xlsx)} {--d
         $this->newLine();
         $this->comment('  Nothing was saved. Run again without --dry-run to import.');
     }
-})->purpose("Import the EMO's schedule spreadsheet");
+})->purpose("Import the office's schedule spreadsheet");
 
 Artisan::command('schedule:tidy {--dry-run : Show the changes without saving them}', function () {
     $dryRun = (bool) $this->option('dry-run');

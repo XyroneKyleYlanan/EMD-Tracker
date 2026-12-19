@@ -7,7 +7,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * Readiness of an event the EMO prepares: On Track (green), At Risk (yellow)
+ * Readiness of an event the office prepares: On Track (green), At Risk (yellow)
  * or Critical (red). Progress is only judged as the event gets close, so an
  * event planned weeks ahead isn't flagged just because work hasn't started;
  * an overdue task is flagged at any time.
@@ -38,7 +38,7 @@ class EventClassifier
             return ['completed', null];
         }
 
-        // Events the EMO only schedules (not prepares) aren't classified.
+        // Events the office only schedules (not prepares) aren't classified.
         if (! $event->needs_preparation) {
             return ['scheduled', null];
         }

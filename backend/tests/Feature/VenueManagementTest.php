@@ -60,7 +60,7 @@ class VenueManagementTest extends TestCase
     {
         $building = Building::create(['name' => 'SOM', 'color' => '#B6D7A8']);
         $venue = Venue::create(['name' => 'SOM MPH', 'building_id' => $building->id]);
-        Event::factory()->scheduleOnly()->create(['venue_id' => $venue->id]);
+        Event::factory()->scheduleOnly()->inDays(0)->create(['venue_id' => $venue->id]);
 
         Sanctum::actingAs(User::factory()->admin()->create());
         $this->putJson("/api/buildings/{$building->id}", ['name' => 'SOM Building', 'color' => '#A2C4C9'])->assertOk();
