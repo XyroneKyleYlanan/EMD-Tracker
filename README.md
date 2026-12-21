@@ -260,6 +260,8 @@ php artisan app:reset-password someone@neu.edu.ph
 
 ## Online Version
 
+Online at **https://emd-tracker-neu.vercel.app** (sample data). To put a new version online, double-click **`deploy.command`** in the main folder. It stops at the first problem, before anything online changes.
+
 The design is in [`docs/revisions/going-online-design.md`](docs/revisions/going-online-design.md), and the settings are explained in `backend/.env.online.example`. Before every online update, this says if it's safe to go:
 
 ```bash

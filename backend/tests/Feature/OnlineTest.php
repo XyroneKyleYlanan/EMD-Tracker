@@ -206,6 +206,35 @@ class OnlineTest extends TestCase
         $this->assertSame(['good@neu.edu.ph'], $to);
     }
 
+    // ---------- sample data
+
+    public function test_online_sample_accounts_get_a_real_inbox_and_a_typed_password(): void
+    {
+        config(['app.demo_inbox' => 'emdtracker@gmail.com']);
+        $question = 'Password for every sample account (at least 8 characters, not shown while you type)';
+
+        $this->artisan('db:seed', ['--force' => true])
+            ->expectsQuestion($question, 'password123')
+            ->expectsOutputToContain('That one is public on GitHub')
+            ->expectsQuestion($question, 'a-good-password')
+            ->expectsQuestion('Type it again', 'a-good-password')
+            ->assertSuccessful();
+
+        $this->assertSame(0, User::where('email', 'like', '%.test')->count());
+        $admin = User::where('email', 'emdtracker+admin@gmail.com')->sole();
+        $this->assertTrue(Hash::check('a-good-password', $admin->password));
+        $this->assertSame(1, User::where('email', 'emdtracker+cas@gmail.com')->count());
+        Storage::disk('s3')->assertExists(Document::sole()->file_path);
+    }
+
+    public function test_sample_accounts_on_a_computer_stay_as_they_were(): void
+    {
+        config(['filesystems.default' => 'local']);
+        $this->artisan('db:seed', ['--force' => true])->assertSuccessful();
+        $this->assertTrue(Hash::check('password123', User::where('email', 'admin@emd.test')->sole()->password));
+        Storage::disk('local')->assertExists(Document::sole()->file_path);
+    }
+
     // ---------- safety
 
     public function test_other_websites_cannot_use_the_server(): void

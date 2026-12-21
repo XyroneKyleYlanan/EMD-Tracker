@@ -1,6 +1,6 @@
 # Going online and forgot password: design
 
-Date: December 19, 2026. Status: **approved**. Forgot password is built; going online is next.
+Date: December 19, 2026. Status: **approved and online** at https://emd-tracker-neu.vercel.app (sample data). Next: a real domain.
 
 ## Why
 
@@ -161,7 +161,7 @@ I can't create accounts or type passwords for you. I'll give the exact clicks fo
 1. Forgot password, on localhost. (done)
 2. The database test on TiDB. (done, see below)
 3. Files, backups, emails and the safety list. (done)
-4. The update command, then the first online version on `vercel.app`.
+4. The update command, then the first online version on `vercel.app`. (done, December 21)
 5. The real domain.
 
 ## What the database test showed
@@ -194,6 +194,16 @@ The settings are listed in `backend/.env.online.example`. The real ones go in `.
 **Backblaze:** set the bucket's lifecycle to "Keep only the last version". Otherwise deleted files and old backups keep using space.
 
 **Not tried yet:** the real Backblaze, Gmail and Vercel, because they need the accounts. The storage was tested with a small stand-in that checks every signature. `app:check-online` tests the real ones first.
+
+## The first online version (December 21, 2026)
+
+- Address: **https://emd-tracker-neu.vercel.app** (`emd-tracker.vercel.app` belongs to someone else).
+- All accounts are owned by the project's own Gmail, so they can be handed to the EMD in one go: Gmail, TiDB Cloud (Starter, Singapore), Backblaze (private bucket) and Vercel (Hobby).
+- Sample data only. Every sample account has an address in the project's inbox, like `emdtracker+admin@gmail.com`, and a password typed when the data was loaded.
+- Tested live: every role and page, uploads and downloads through Backblaze, the PDF report, the Excel export, a booking and its emails, and the nightly backup. Pages answer in about 1 to 1.5 seconds.
+- Found while going online: Vercel doesn't make Laravel's list of add-ons, so the list from a computer (which includes tools only used while developing) broke every page. That list isn't uploaded anymore, and Laravel makes its own on Vercel.
+
+**To update it:** double-click `deploy.command`. It tests, checks, builds, sends the settings, backs up and updates the database, uploads, and stops at the first problem.
 
 ## Left to the builder
 

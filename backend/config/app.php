@@ -56,6 +56,9 @@ return [
 
     // Where people open the app, for the links in emails. Only different from
     // the address above while developing, when the screens run on their own.
+    // Online, the sample accounts' addresses go to this one inbox (see DatabaseSeeder).
+    'demo_inbox' => env('DEMO_INBOX'),
+
     'frontend_url' => rtrim(env('FRONTEND_URL') ?: env('APP_URL', 'http://localhost'), '/'),
 
     /*

@@ -22,10 +22,17 @@ class DatabaseSeeder extends Seeder
         $this->call(DepartmentSeeder::class);
         $venue = fn (string $name) => Venue::where('name', $name)->value('id');
 
+        // The demo password is in the README, so online it would let anyone in.
+        // There every account gets an address in one real inbox
+        // (admin@emd.test becomes name+admin@gmail.com) and a password typed here.
+        $inbox = config('app.demo_inbox');
+        $email = fn (string $demo) => $inbox ? str_replace('@', '+'.strstr($demo, '@', true).'@', $inbox) : $demo;
+        $password = Hash::make($inbox ? $this->typedPassword() : 'password123');
+
         $admin = User::create([
             'name' => 'EMD Administrator',
-            'email' => 'admin@emd.test',
-            'password' => Hash::make('password123'),
+            'email' => $email('admin@emd.test'),
+            'password' => $password,
             'role' => 'admin',
             'is_active' => true,
             'email_verified_at' => now(),
@@ -33,8 +40,8 @@ class DatabaseSeeder extends Seeder
 
         $officer1 = User::create([
             'name' => 'Maria Santos',
-            'email' => 'maria.officer@emd.test',
-            'password' => Hash::make('password123'),
+            'email' => $email('maria.officer@emd.test'),
+            'password' => $password,
             'role' => 'officer',
             'is_active' => true,
             'email_verified_at' => now(),
@@ -42,8 +49,8 @@ class DatabaseSeeder extends Seeder
 
         User::create([
             'name' => 'Juan Dela Cruz',
-            'email' => 'juan.officer@emd.test',
-            'password' => Hash::make('password123'),
+            'email' => $email('juan.officer@emd.test'),
+            'password' => $password,
             'role' => 'officer',
             'is_active' => true,
             'email_verified_at' => now(),
@@ -53,8 +60,8 @@ class DatabaseSeeder extends Seeder
         foreach (['CAS', 'CED'] as $short) {
             User::create([
                 'name' => "{$short} Secretary",
-                'email' => strtolower($short).'@emd.test',
-                'password' => Hash::make('password123'),
+                'email' => $email(strtolower($short).'@emd.test'),
+                'password' => $password,
                 'role' => 'department',
                 'department_id' => Department::where('short_name', $short)->value('id'),
                 'is_active' => true,
@@ -73,11 +80,11 @@ class DatabaseSeeder extends Seeder
         ];
 
         $staff = [];
-        foreach ($staffData as [$name, $email]) {
+        foreach ($staffData as [$name, $address]) {
             $staff[] = User::create([
                 'name' => $name,
-                'email' => $email,
-                'password' => Hash::make('password123'),
+                'email' => $email($address),
+                'password' => $password,
                 'role' => 'staff',
                 'is_active' => true,
                 'email_verified_at' => now(),
@@ -183,7 +190,7 @@ class DatabaseSeeder extends Seeder
 
         // Uploaded files aren't committed, so generate the sample document's file here.
         $samplePath = 'documents/sample/foundation-day-program.pdf';
-        Storage::disk('local')->put($samplePath, Pdf::loadHTML(
+        Storage::put($samplePath, Pdf::loadHTML(
             '<h1>University Foundation Day</h1>'
             .'<p>NEU Open Field &middot; 8:00 AM</p>'
             .'<ol><li>Opening prayer and national anthem</li><li>Welcome remarks</li>'
@@ -196,7 +203,7 @@ class DatabaseSeeder extends Seeder
             'uploaded_by' => $officer1->id,
             'file_name' => 'foundation-day-program.pdf',
             'file_path' => $samplePath,
-            'file_size' => Storage::disk('local')->size($samplePath),
+            'file_size' => Storage::size($samplePath),
             'mime_type' => 'application/pdf',
         ]);
 
@@ -205,6 +212,22 @@ class DatabaseSeeder extends Seeder
         Setting::set('school_year_start_month', '8');
         Setting::set('school_year_end_month', '5');
         Setting::set('current_school_year', '2025-2026');
+    }
+
+    private function typedPassword(): string
+    {
+        while (true) {
+            $password = (string) $this->command->secret('Password for every sample account (at least 8 characters, not shown while you type)');
+            if ($password === 'password123') {
+                $this->command->error('That one is public on GitHub. Choose another.');
+            } elseif (strlen($password) < 8) {
+                $this->command->error('Use at least 8 characters.');
+            } elseif ($this->command->secret('Type it again') !== $password) {
+                $this->command->error('The two didn\'t match. Try again.');
+            } else {
+                return $password;
+            }
+        }
     }
 
     private function makeTasks(int $eventId, array $tasks): void

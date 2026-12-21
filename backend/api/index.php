@@ -16,6 +16,13 @@ foreach (['app/private', 'app/public', 'framework/cache/data', 'framework/views'
     }
 }
 
+// Vercel installs the add-ons without making Laravel's list of them, so Laravel
+// makes it on the first request, in the one folder it may write to.
+foreach (['APP_PACKAGES_CACHE' => 'packages.php', 'APP_SERVICES_CACHE' => 'services.php'] as $name => $file) {
+    $_ENV[$name] = $_SERVER[$name] = "{$storage}/framework/{$file}";
+    putenv("{$name}={$_ENV[$name]}");
+}
+
 // The database requires an encrypted connection; its certificate comes from the
 // DB_CA_CERT setting and is saved where MYSQL_ATTR_SSL_CA points.
 $certificate = getenv('DB_CA_CERT');

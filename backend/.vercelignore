@@ -11,3 +11,6 @@
 /.phpunit.cache
 /public/storage
 /public/hot
+
+# This computer's list of add-ons includes ones only used while developing.
+/bootstrap/cache/*.php
