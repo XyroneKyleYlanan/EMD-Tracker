@@ -38,7 +38,7 @@ export default function LoginPage() {
   }
 
   return (
-    <SignInCard title="Sign in" hint="Welcome back.">
+    <SignInCard title="Sign in" hint="Use your EMD Tracker account.">
       <form onSubmit={handleSubmit} className="space-y-4">
         <Field label="Email" htmlFor="email">
           <input

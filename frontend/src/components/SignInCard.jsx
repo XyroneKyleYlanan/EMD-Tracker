@@ -19,7 +19,7 @@ export default function SignInCard({ title, hint, children }) {
         </div>
 
         <div className="text-center mt-6 space-y-1">
-          <p className="text-xs text-gray-500">Internal use only</p>
+          <p className="text-xs text-gray-500">For New Era University offices only</p>
           <p className="text-[11px] text-gray-500">
             © 2026 EMD Tracker · A Capstone Project at New Era University
           </p>
