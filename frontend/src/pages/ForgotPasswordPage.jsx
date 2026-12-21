@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <Field label="Email" htmlFor="email">
-            <input id="email" type="email" required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@neu.edu.ph" className={signInInput} />
+            <input id="email" type="email" required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={signInInput} />
           </Field>
           <FormError>{error}</FormError>
           <button type="submit" disabled={sending} className={mainButton}>{sending ? 'Sending...' : 'Send link'}</button>

@@ -49,7 +49,6 @@ export default function LoginPage() {
             required
             autoComplete="email"
             className={signInInput}
-            placeholder="you@neu.edu.ph"
           />
         </Field>
 
@@ -61,7 +60,6 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
               autoComplete="current-password"
-              placeholder="••••••••"
               className={signInInput}
             />
           </Field>
