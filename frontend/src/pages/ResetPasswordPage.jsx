@@ -3,9 +3,9 @@ import { Link, useLocation } from 'react-router-dom'
 import api from '../lib/api'
 import { useAuth } from '../contexts/auth'
 import { isServerUnreachable } from '../lib/errors'
-import { Field, inputClass } from '../components/Dialog'
+import { Field } from '../components/Dialog'
 import PasswordInput from '../components/PasswordInput'
-import SignInCard, { FormError, mainButton } from '../components/SignInCard'
+import SignInCard, { FormError, mainButton, signInInput } from '../components/SignInCard'
 
 // Opened from the link in the email: /reset-password#token=...&email=...
 export default function ResetPasswordPage() {
@@ -66,10 +66,10 @@ export default function ResetPasswordPage() {
         {/* Lets the browser save the new password under the right account. */}
         <input type="email" autoComplete="username" value={email} readOnly hidden />
         <Field label="New password" htmlFor="password" error={errors.password} hint="At least 8 characters.">
-          <PasswordInput id="password" required autoFocus minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
+          <PasswordInput id="password" required autoFocus minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={signInInput} />
         </Field>
         <Field label="Type it again" htmlFor="password-again" error={errors.again}>
-          <PasswordInput id="password-again" required autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} className={inputClass} />
+          <PasswordInput id="password-again" required autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} className={signInInput} />
         </Field>
         <FormError>{errors._}</FormError>
         <button type="submit" disabled={saving} className={mainButton}>{saving ? 'Saving...' : 'Save password'}</button>

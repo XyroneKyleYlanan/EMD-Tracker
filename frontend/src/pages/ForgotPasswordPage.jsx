@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../lib/api'
 import { isServerUnreachable } from '../lib/errors'
-import { Field, inputClass } from '../components/Dialog'
-import SignInCard, { FormError, mainButton } from '../components/SignInCard'
+import { Field } from '../components/Dialog'
+import SignInCard, { FormError, mainButton, signInInput } from '../components/SignInCard'
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
@@ -33,7 +33,7 @@ export default function ForgotPasswordPage() {
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <Field label="Email" htmlFor="email">
-            <input id="email" type="email" required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@neu.edu.ph" className={inputClass} />
+            <input id="email" type="email" required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@neu.edu.ph" className={signInInput} />
           </Field>
           <FormError>{error}</FormError>
           <button type="submit" disabled={sending} className={mainButton}>{sending ? 'Sending...' : 'Send link'}</button>

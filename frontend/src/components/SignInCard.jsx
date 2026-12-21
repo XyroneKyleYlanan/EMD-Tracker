@@ -29,7 +29,10 @@ export default function SignInCard({ title, hint, children }) {
   )
 }
 
-export const mainButton = 'block w-full py-2.5 px-4 bg-neu-green hover:bg-neu-green-dark text-white text-center font-medium rounded-lg transition disabled:opacity-60 disabled:cursor-not-allowed'
+// As tall as the main button, with 16 px text, which phones don't zoom in on.
+export const signInInput = 'w-full px-3.5 py-2.5 border border-gray-300 rounded-lg text-base focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent'
+
+export const mainButton = 'block w-full py-2.5 px-4 border border-transparent bg-neu-green hover:bg-neu-green-dark text-white text-center font-medium rounded-lg transition disabled:opacity-60 disabled:cursor-not-allowed'
 
 export function FormError({ children }) {
   return children ? <div role="alert" className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-sm text-rose-800">{children}</div> : null

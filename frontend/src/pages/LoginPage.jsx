@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/auth'
 import { isServerUnreachable } from '../lib/errors'
-import { Field, inputClass } from '../components/Dialog'
+import { Field } from '../components/Dialog'
 import PasswordInput from '../components/PasswordInput'
-import SignInCard, { FormError, mainButton } from '../components/SignInCard'
+import SignInCard, { FormError, mainButton, signInInput } from '../components/SignInCard'
 
 export default function LoginPage() {
   const { user, login } = useAuth()
@@ -48,7 +48,7 @@ export default function LoginPage() {
             onChange={(e) => setEmail(e.target.value)}
             required
             autoComplete="email"
-            className={inputClass}
+            className={signInInput}
             placeholder="you@neu.edu.ph"
           />
         </Field>
@@ -61,7 +61,8 @@ export default function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               required
               autoComplete="current-password"
-              className={inputClass}
+              placeholder="Your password"
+              className={signInInput}
             />
           </Field>
           <div className="mt-1.5 text-right">
