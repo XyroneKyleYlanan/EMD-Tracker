@@ -1,6 +1,6 @@
 # Going online and forgot password: design
 
-Date: December 19, 2026. Status: **approved and online** at https://emd-tracker-neu.vercel.app (sample data). Next: a real domain.
+Date: December 19, 2026. Status: **approved and online** at https://emd-tracker-neu.vercel.app (sample data). The panel asked for a website every department can reach, not for a domain of our own, so this address stays.
 
 ## Why
 
@@ -162,7 +162,7 @@ I can't create accounts or type passwords for you. I'll give the exact clicks fo
 2. The database test on TiDB. (done, see below)
 3. Files, backups, emails and the safety list. (done)
 4. The update command, then the first online version on `vercel.app`. (done, December 21)
-5. The real domain.
+5. ~~The real domain.~~ Not needed (December 21): the panel asked for a website, not a domain.
 
 ## What the database test showed
 

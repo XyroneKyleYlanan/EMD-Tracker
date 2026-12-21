@@ -13,6 +13,7 @@ import LoadError from './LoadError'
 import TaskRow from './TaskRow'
 import TaskFormDialog from './TaskFormDialog'
 import { CalendarIcon, ClockIcon, MapPinIcon } from './icons'
+import { googleCalendarUrl } from '../lib/calendar'
 import { formatDateCompact, formatDateLong, formatDateRange, formatRescheduledFrom, formatTime, formatTimeRange } from '../lib/format'
 
 const ACCEPTED_TYPES = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png'
@@ -215,6 +216,12 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
                 <dl className="space-y-2.5 text-sm mb-6">
                   <Row icon={CalendarIcon} label={formatDateRange(event.event_date, event.end_date, formatDateLong)} />
                   <Row icon={ClockIcon} label={formatTimeRange(event.event_time, event.end_time) || 'Time to be announced'} />
+                  {event.status === 'upcoming' && (
+                    <Row
+                      icon={null}
+                      label={<a href={googleCalendarUrl(event)} target="_blank" rel="noopener noreferrer" className="font-medium text-neu-green hover:underline">Add to Google Calendar</a>}
+                    />
+                  )}
                   {event.original_date && (
                     <Row
                       icon={null}

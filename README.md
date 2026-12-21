@@ -25,7 +25,8 @@ A web application for event planning and task management with rule-based event r
 3. **Rule-Based Event Readiness Classification** — Hardcoded On Track / At Risk / Critical rules that also say why, plus an Analytics page
 4. **Reports & Document Management** — PDF event reports, Excel or CSV export of the Schedule, and file upload and download (PDF, Word, Excel, JPG, PNG, up to 10 MB)
 5. **No Double Bookings** — Two events or bookings can never hold the same venue and time, even when two people save at the same moment
-6. **Online Booking** — Other departments see a venue's free hours and book it themselves. A booking is penciled in until the EMD approves it, and a waitlist takes over when a slot is freed
+6. **Add to Google Calendar** — One click opens Google Calendar with the event filled in. An event over several days repeats its hours each day
+7. **Online Booking** — Other departments see a venue's free hours and book it themselves. A booking is penciled in until the EMD approves it, and a waitlist takes over when a slot is freed
 
 **Safe to use:** "Forgot password" by email, a question before anything important (adding, changing or deleting an event, sending a booking, logging out), and a warning before a half-filled form is closed.
 
@@ -317,11 +318,11 @@ See `ROADMAP.md` for the phased build log and what's next. Materials for the Cap
 
 ---
 
-## Important Notes (Per Professor's Rules)
+## Important Notes
 
-- **No external service APIs.** All data and logic come from the self-built Laravel backend.
-- **No machine learning or AI APIs.** The readiness classification is hardcoded rule-based logic in `App\Services\EventClassifier`.
-- **LAN-only hosting.** App runs on a laptop (Laragon on Windows, Homebrew on Mac), accessible to other devices on the same WiFi network.
+- **The rules changed after the Capstone 2 defense.** Capstone 1 and 2 were built with no external services, no AI and only the office's network. The panel at the Capstone 2 defense required a website every department can reach, and a chatbot that answers from the live data, and the professor told the group to follow the panel. So EMD Tracker now runs online on free plans: Vercel (website), TiDB Cloud (database), Backblaze B2 (files and backups) and Gmail (emails).
+- **The readiness classification is still rule-based**, with no AI: hardcoded rules in `App\Services\EventClassifier`.
+- **It still runs on a laptop too** (Laragon on Windows, Homebrew on Mac), for development and as a backup.
 - **UI component libraries are allowed** (FullCalendar, Recharts, Tailwind, axios). These are visual tools, not feature APIs.
 
 ---

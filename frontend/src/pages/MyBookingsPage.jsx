@@ -10,6 +10,7 @@ import ReadinessBadge from '../components/ReadinessBadge'
 import ReasonDialog from '../components/ReasonDialog'
 import RowButton from '../components/RowButton'
 import { hasStarted, oldestFirst, ordinal, placeText, slotText } from '../lib/bookings'
+import { googleCalendarUrl } from '../lib/calendar'
 import { formatDateShort } from '../lib/format'
 import { BACK_OUT_REASONS } from '../lib/options'
 
@@ -76,6 +77,7 @@ export default function MyBookingsPage() {
     if (booking.status === 'approved' && hasStarted(booking)) return null
     return (
       <>
+        {booking.status === 'approved' && <RowButton href={googleCalendarUrl(booking)}>Add to Google Calendar</RowButton>}
         {!asked && <RowButton onClick={() => navigate(`/department/bookings/${booking.id}/change`)}>Change</RowButton>}
         {booking.status === 'pencil' ? (
           <RowButton danger onClick={() => askThenCancel(booking, { title: 'Cancel this booking?', message: `"${booking.name}" gives up its slot.`, action: 'Cancel booking', dismiss: 'Keep it' }, 'Booking cancelled.')}>
