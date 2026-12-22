@@ -24,18 +24,24 @@ class BookingController extends Controller
     private const SHOWN = ['department', 'user:id,name', 'answerer:id,name', 'venue', 'event.venue', 'changes.venue'];
 
     // A department's own bookings; everyone's for the EMD. Newest first, and
-    // whatever is still open is never left out.
+    // whatever is still open is never left out. The answered ones only grow,
+    // so the page asks for as many as it shows.
     public function index(Request $request): JsonResponse
     {
+        $limit = $request->validate(['answered' => ['sometimes', 'integer', 'min:1']])['answered'] ?? 200;
         $user = $request->user();
         $waitlist = Bookings::waitlist();
         $bookings = fn () => Booking::with(self::SHOWN)
-            ->when($user->isDepartment(), fn ($q) => $q->where('department_id', $user->department_id))
-            ->latest()->latest('id');
+            ->when($user->isDepartment(), fn ($q) => $q->where('department_id', $user->department_id));
+        $answered = $bookings()->whereNotIn('status', Booking::OPEN);
 
-        return response()->json(['bookings' => $bookings()->status(...Booking::OPEN)->get()
-            ->concat($bookings()->whereNotIn('status', Booking::OPEN)->limit(200)->get())
-            ->map(fn (Booking $b) => $this->row($b, $user, $waitlist))]);
+        return response()->json([
+            'answered_total' => $answered->count(),
+            'bookings' => $bookings()->status(...Booking::OPEN)->latest()->latest('id')->get()
+                // By the date each row shows: when it was answered, or sent if nobody did.
+                ->concat($answered->orderByRaw('coalesce(answered_at, created_at) desc')->latest('id')->limit((int) $limit)->get())
+                ->map(fn (Booking $b) => $this->row($b, $user, $waitlist)),
+        ]);
     }
 
     public function store(Request $request): JsonResponse

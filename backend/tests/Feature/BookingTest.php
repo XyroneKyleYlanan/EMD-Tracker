@@ -166,6 +166,33 @@ class BookingTest extends TestCase
         $this->book($this->officer)->assertForbidden();
     }
 
+    public function test_older_answered_bookings_load_a_few_at_a_time(): void
+    {
+        $sent = [];
+        foreach (range(1, 5) as $day) {
+            $this->travelTo(now()->addDay());
+            $sent[$day] = $this->booked($this->cas, ['event_date' => today()->addDays(20)->toDateString()]);
+            if ($day > 1) {
+                $this->act($this->officer, $sent[$day], 'decline', ['reason' => 'x'])->assertOk();
+            }
+        }
+        // Sent first but answered last, so it goes on top. The next one still waits.
+        $this->travelTo(now()->addDay());
+        $this->act($this->officer, $sent[1], 'decline', ['reason' => 'x'])->assertOk();
+        $waiting = $this->booked($this->ced);
+        $ids = fn (int ...$days) => array_map(fn (int $day) => $sent[$day]->id, $days);
+
+        Sanctum::actingAs($this->officer);
+        foreach ([2 => $ids(1, 5), 4 => $ids(1, 5, 4, 3), 20 => $ids(1, 5, 4, 3, 2)] as $limit => $shown) {
+            $page = $this->getJson("/api/bookings?answered={$limit}")->assertOk()->assertJsonPath('answered_total', 5);
+            $this->assertSame([$waiting->id, ...$shown], array_column($page->json('bookings'), 'id'));
+        }
+        $this->getJson('/api/bookings?answered=0')->assertStatus(422);
+
+        Sanctum::actingAs($this->ced);
+        $this->getJson('/api/bookings?answered=2')->assertJsonPath('answered_total', 0)->assertJsonCount(1, 'bookings');
+    }
+
     public function test_the_calendar_shows_taken_hours_without_other_departments_plans(): void
     {
         $this->booked($this->cas);

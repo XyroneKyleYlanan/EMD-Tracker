@@ -293,12 +293,13 @@ export default function EventFormDialog({ event, start, onClose, onSaved }) {
             </div>
           )}
 
+          {/* "Clear" takes the place of "(optional)": a phone has no room for both, and the label would wrap. */}
           <div className="grid grid-cols-2 gap-3">
             <Field
               label="Start time"
               htmlFor="event-start"
               error={errors.event_time?.[0]}
-              optional
+              optional={!form.event_time}
               action={form.event_time && <ClearButton onClick={() => update('event_time', '')} />}
             >
               <TimeInput id="event-start" value={form.event_time} onChange={(v) => update('event_time', v)} className={input} />
@@ -307,7 +308,7 @@ export default function EventFormDialog({ event, start, onClose, onSaved }) {
               label="End time"
               htmlFor="event-end"
               error={errors.end_time?.[0]}
-              optional
+              optional={!form.end_time}
               action={form.end_time && <ClearButton onClick={() => update('end_time', '')} />}
             >
               <TimeInput id="event-end" value={form.end_time} onChange={(v) => update('end_time', v)} className={input} />

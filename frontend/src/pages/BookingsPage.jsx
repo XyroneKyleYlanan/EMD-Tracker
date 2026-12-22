@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import api from '../lib/api'
 import { useAuth } from '../contexts/auth'
 import { useConfirm } from '../contexts/confirm'
@@ -10,6 +10,9 @@ import Tabs from '../components/Tabs'
 import { isPencil, oldestFirst, placeText, slotLines, slotText } from '../lib/bookings'
 import { formatDateTime } from '../lib/format'
 import { DECLINE_REASONS } from '../lib/options'
+
+// How many answered bookings show at first, and how many "Show older" adds.
+const STEP = 20
 
 const NOTHING = {
   pencil: 'Nothing is waiting for approval.',
@@ -24,19 +27,21 @@ export default function BookingsPage() {
   const confirm = useConfirm()
   const canAnswer = user.role !== 'staff'
   const [bookings, setBookings] = useState(null)
+  const [answeredTotal, setAnsweredTotal] = useState(0)
+  const [limit, setLimit] = useState(STEP)
   const [loadError, setLoadError] = useState(null)
   const [tab, setTab] = useState('pencil')
   const [declining, setDeclining] = useState(null)
 
-  function fetchBookings() {
-    api.get('/bookings')
-      .then((res) => { setBookings(res.data.bookings); setLoadError(null) })
+  const fetchBookings = useCallback(() => {
+    api.get('/bookings', { params: { answered: limit } })
+      .then((res) => { setBookings(res.data.bookings); setAnsweredTotal(res.data.answered_total); setLoadError(null) })
       .catch(setLoadError)
-  }
+  }, [limit])
 
   useEffect(() => {
     fetchBookings()
-  }, [])
+  }, [fetchBookings])
 
   async function act(booking, action, question, done) {
     if (!(await confirm({ ...question, danger: false }))) return
@@ -120,6 +125,13 @@ export default function BookingsPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {tab === 'answered' && !loadError && lists.answered.length < answeredTotal && (
+        <div className="mt-3 flex items-center justify-between gap-3 text-xs text-gray-500">
+          {lists.answered.length} of {answeredTotal} shown
+          <button type="button" onClick={() => setLimit(limit + STEP)} className="font-medium text-neu-green hover:underline py-1">Show older</button>
+        </div>
       )}
 
       {declining && (
