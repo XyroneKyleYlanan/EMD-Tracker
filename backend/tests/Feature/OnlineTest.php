@@ -146,6 +146,23 @@ class OnlineTest extends TestCase
         $this->assertNotNull($this->getJson('/api/dashboard/admin')->json('backup.failed'));
     }
 
+    public function test_the_admins_home_says_when_the_nightly_backup_stops(): void
+    {
+        $late = fn () => $this->getJson('/api/dashboard/admin')->assertOk()->json('backup.late');
+        Sanctum::actingAs(User::factory()->admin()->create());
+        $this->assertFalse($late(), 'the first night is still to come');
+
+        Backup::create();
+        $this->travel(47)->hours();
+        $this->assertFalse($late());
+        $this->travel(2)->hours();
+        $this->assertTrue($late());
+
+        // On a computer it's made when the app is used, so a long weekend is normal.
+        config(['backup.secret' => null]);
+        $this->assertFalse($late());
+    }
+
     public function test_only_the_newest_online_backups_are_kept(): void
     {
         config(['backup.keep' => 2]);

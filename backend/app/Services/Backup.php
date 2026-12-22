@@ -55,17 +55,22 @@ class Backup
     }
 
     /**
-     * When this database was last backed up, and why the last try failed (if it did).
+     * When this database was last backed up, why the last try failed (if it
+     * did), and whether the nightly run online has stopped.
      */
     public static function status(): array
     {
+        $nightly = (bool) config('backup.secret');
+        $online = Cache::get(self::LAST);
         $prefixes = [self::prefix(), 'emd-snapshot-'.self::database().'-'];
         $latest = collect(self::all())->first(fn ($file) => Str::startsWith(basename($file), $prefixes));
 
         return [
             'daily' => (bool) config('backup.daily'),
+            'nightly' => $nightly,
+            'late' => $nightly && $online && Carbon::parse($online)->lt(now()->subDays(2)),
             'last_at' => match (true) {
-                (bool) config('backup.disk') => Cache::get(self::LAST),
+                (bool) config('backup.disk') => $online,
                 (bool) $latest => Carbon::createFromTimestamp(filemtime($latest), config('app.timezone'))->toIso8601String(),
                 default => null,
             },

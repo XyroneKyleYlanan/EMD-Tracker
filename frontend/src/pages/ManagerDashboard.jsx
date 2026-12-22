@@ -270,13 +270,15 @@ function WeekList({ events, today, onOpen, scheduleLink }) {
   )
 }
 
-// Admin only: whether the automatic daily backups are working.
+// Admin only: whether the automatic backups are working. Online they run every night.
 function BackupNote({ backup }) {
-  if (backup.failed) {
+  if (backup.failed || backup.late) {
     return (
       <div role="alert" className="mt-8 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900">
         <span className="font-semibold">The automatic backup isn&apos;t working.</span>{' '}
-        The last try ({formatDateTime(backup.failed.at)}) failed: {backup.failed.message.replace(/\.$/, '')}. It tries again every hour while the app is in use.
+        {backup.failed
+          ? `The last try (${formatDateTime(backup.failed.at)}) failed: ${backup.failed.message.replace(/\.$/, '')}. It tries again ${backup.nightly ? 'every night' : 'every hour while the app is in use'}.`
+          : `The last one was ${formatDateTime(backup.last_at)}, but there should be one every night. Check Cron Jobs in the project's settings on Vercel.`}
       </div>
     )
   }
@@ -287,7 +289,7 @@ function BackupNote({ backup }) {
         ? 'Automatic backups are turned off.'
         : backup.last_at
           ? `Last backup: ${formatDateTime(backup.last_at)}`
-          : 'No backup yet. One is made automatically each day the app is used.'}
+          : `No backup yet. One is made automatically ${backup.nightly ? 'every night' : 'each day the app is used'}.`}
     </p>
   )
 }

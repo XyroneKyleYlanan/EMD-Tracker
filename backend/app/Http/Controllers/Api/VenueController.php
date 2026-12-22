@@ -84,7 +84,7 @@ class VenueController extends Controller
             'into_id.not_in' => 'Choose a different venue to merge into.',
         ]);
 
-        $moved = VenueSlots::reserve($data['into_id'], function () use ($venue, $data) {
+        $moved = VenueSlots::reserve([$venue->id, $data['into_id']], function () use ($venue, $data) {
             $pencil = Booking::with(['department', 'venue'])->status('pencil')->where('venue_id', $venue->id)->get()->map->asEvent();
             foreach ($venue->events()->where('status', 'upcoming')->get()->concat($pencil) as $event) {
                 $event->venue_id = $data['into_id'];

@@ -35,7 +35,7 @@ class ReportController extends Controller
             // The people on an event are everyone with a task on it.
             'people' => $event->tasks->pluck('assignee')->filter()->unique('id')->sortBy('name')->values(),
             'generatedAt' => now(),
-        ])->setPaper('a4');
+        ])->setPaper('a4')->setOption('isFontSubsettingEnabled', true); // Only the letters used, not whole fonts.
 
         $filename = 'event-report-'.Str::slug($event->name).'.pdf';
 

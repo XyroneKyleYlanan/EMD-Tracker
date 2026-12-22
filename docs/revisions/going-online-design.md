@@ -205,6 +205,10 @@ The settings are listed in `backend/.env.online.example`. The real ones go in `.
 
 **To update it:** double-click `deploy.command`. It tests, checks, builds, sends the settings, backs up and updates the database, uploads, and stops at the first problem.
 
+**PHP on Vercel (December 22, 2026):** Vercel has no PHP of its own, so a free add-on (`vercel-php`) brings it. It moved from PHP 8.3.8 to 8.4.27 (`vercel-php@0.8.0`). Its owner closed that project on October 29, 2026, so it won't get new versions. That's fine for the capstone. Before the university depends on the website for years, move it to a normal PHP host or the university's own server: it's a standard Laravel app, so only the settings change.
+
+**If the nightly backup stops** for two days, the Admin's Home says so. Check Cron Jobs in the project's settings on Vercel.
+
 ## Left to the builder
 
 Names of commands and settings, the wording of the emails, and how many nightly backups to keep.

@@ -9,9 +9,10 @@ A web application for event planning and task management with rule-based event r
 ## Tech Stack
 
 - **Frontend:** React + Vite + Tailwind CSS v4
-- **Backend:** Laravel 13 + Sanctum (PHP 8.3)
+- **Backend:** Laravel 13 + Sanctum (PHP 8.3 or newer)
 - **Database:** MySQL 8.4
-- **Local server:** Laragon on Windows, Homebrew on Mac (LAN-only hosting)
+- **Online:** Vercel, TiDB Cloud, Backblaze B2 and Gmail (free plans)
+- **On one computer:** Laragon on Windows, Homebrew on Mac
 - **Charts:** Recharts
 - **Calendar:** FullCalendar
 - **PDF generation:** barryvdh/laravel-dompdf
@@ -287,7 +288,7 @@ cd C:\laragon\www\EMDTracker\backend
 php artisan test
 ```
 
-The tests use a temporary in-memory database, so they never touch your demo data. The 241 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, the assistant, forgotten passwords, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
+The tests use a temporary in-memory database, so they never touch your demo data. The 249 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, the assistant, forgotten passwords, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
 
 ---
 

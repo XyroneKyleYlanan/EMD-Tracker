@@ -123,6 +123,25 @@ class ScheduleExportTest extends TestCase
         $this->getJson('/api/schedule/export?year=2026&ids=')->assertStatus(422)->assertJsonValidationErrors('ids');
     }
 
+    public function test_typed_text_never_becomes_a_formula(): void
+    {
+        Event::factory()->scheduleOnly()->create([
+            'name' => '=1+1', 'event_date' => '2026-10-05', 'department' => '@SUM(1)', 'control_number' => '0041', 'remarks' => '+63 912',
+        ]);
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $path = tempnam(sys_get_temp_dir(), 'xlsx');
+        file_put_contents($path, $this->get('/api/schedule/export?year=2026')->assertOk()->getContent());
+        $cell = IOFactory::load($path)->getActiveSheet()->getCell('C3');
+        unlink($path);
+        $this->assertSame(['=1+1', 's'], [$cell->getValue(), $cell->getDataType()], 'text, not a formula');
+
+        // A plain text file can't say that a cell is text, so an apostrophe does.
+        $csv = $this->get('/api/schedule/export?year=2026&format=csv')->assertOk()->getContent();
+        $row = str_getcsv(explode("\r\n", $csv)[1]);
+        $this->assertSame(["'=1+1", "'@SUM(1)", '0041', "'+63 912"], [$row[2], $row[4], $row[6], $row[7]]);
+    }
+
     public function test_staff_cannot_export(): void
     {
         Sanctum::actingAs(User::factory()->staff()->create());

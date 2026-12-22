@@ -6,9 +6,9 @@
 
 ## High-level
 
-A web application that helps the Events Management Department of NEU plan and track events. Replaces their manual spreadsheet/paper workflow with a centralized system accessible from any device on the school WiFi.
+A website where the Events Management Department (EMD) of NEU plans and tracks events, and where the other departments book venues. It replaces the EMD's manual spreadsheet/paper workflow with one system, open from any device with internet.
 
-**Stack:** React + Laravel + MySQL. Runs locally via Laragon on a laptop, accessible to other devices over LAN.
+**Stack:** React + Laravel + MySQL. Online at https://emd-tracker-neu.vercel.app on free plans (sample data). It also runs on one computer without any of the online services, over the office's WiFi.
 
 ---
 
@@ -19,15 +19,21 @@ A web application that helps the Events Management Department of NEU plan and tr
 │   Browser   │ ────────────────────▶ │   Laravel    │ ────────▶ │  MySQL   │
 │  (React)    │ ◀──────────────────── │   Backend    │ ◀──────── │ Database │
 └─────────────┘    Bearer token auth  └──────────────┘           └──────────┘
-   port 5173                              port 8000                port 3306
-   (Vite dev)                          (php artisan serve)       (Laragon)
 ```
 
-The frontend never talks to the database directly. All data flows through Laravel's REST API. This separation is exactly what the professor's "no third-party feature APIs" rule requires — we built our own API.
+| Part | Online | On one computer |
+|---|---|---|
+| Website and Laravel | Vercel | Vite on port 5173, `php artisan serve` on port 8000 |
+| Database | TiDB Cloud (works like MySQL) | MySQL 8.4 on port 3306 (Laragon) |
+| Uploaded files and backups | Backblaze B2, private | A private folder |
+| Emails | Gmail | Off, or any email account |
+| Assistant | Google Gemini | The same, or off without a key |
+
+The frontend never talks to the database or to any of these services directly. All data flows through our own Laravel REST API, which checks who is asking first.
 
 ---
 
-## Backend (Laravel 13 / PHP 8.3)
+## Backend (Laravel 13 / PHP 8.3 or newer)
 
 **Location:** `C:\laragon\www\EMDTracker\backend\`
 
@@ -35,10 +41,12 @@ The frontend never talks to the database directly. All data flows through Larave
 
 | Folder | What's in it |
 |---|---|
-| `app/Models/` | Eloquent models — `User`, `Event`, `Task`, `Document`, `Setting` |
-| `app/Http/Controllers/Api/` | REST API endpoints — `AuthController`, `EventController`, `TaskController`, `DashboardController`, `AnalyticsController`, `UserController`, `DocumentController`, `ReportController` |
-| `app/Http/Middleware/` | `EnsureUserHasRole` (role gates), `ForceJsonResponse` (forces JSON on `/api/*`) |
-| `app/Services/EventClassifier.php` | **The "AI" — rule-based readiness classifier** |
+| `app/Models/` | Eloquent models — `User`, `Department`, `Building`, `Venue`, `Event`, `Task`, `Document`, `Booking`, `Setting` |
+| `app/Http/Controllers/Api/` | REST API endpoints, one controller for each part — such as `EventController`, `BookingController`, `VenueController`, `DepartmentController`, `ScheduleController`, `AnalyticsController`, `AssistantController`, `PasswordResetController` |
+| `app/Http/Middleware/` | `EnsureUserHasRole` (role gates), `ForceJsonResponse` (forces JSON on `/api/*`), `CompletePastEvents`, `DailyBackup` |
+| `app/Services/` | The rules: `VenueSlots` and `VenueClashes` (no double bookings), `Bookings` (approvals and the waitlist), `DepartmentNames`, `ScheduleExport`, `ScheduleImport`, `Backup`, `Emails` |
+| `app/Ai/` | The assistant and the lookups it can use |
+| `app/Services/EventClassifier.php` | **The rule-based readiness classifier** |
 | `database/migrations/` | Database schema definitions |
 | `database/seeders/` | Demo data: 10 users, 5 events with 18 tasks, a sample schedule, and a year and a half of made-up past events |
 | `routes/api.php` | All API routes with their role guards |
@@ -62,10 +70,10 @@ The frontend never talks to the database directly. All data flows through Larave
 
 | Folder | What's in it |
 |---|---|
-| `src/pages/` | One file per page — `LoginPage`, `AdminDashboard`, `OfficerDashboard`, `StaffDashboard`, `EventsPage`, `StaffTasksPage`, `AnalyticsPage`, `StaffManagementPage` |
-| `src/components/` | Reusable bits — `AppLayout`, `StatCard`, `ReadinessBadge`, `EventCard`, `EventCalendarView`, `EventListView`, `EventDetailDrawer`, `EventFormDialog`, `TaskRow`, `TaskFormDialog`, `UserFormDialog`, `ChangePasswordDialog`, `ReadinessDonut`, `DateTimeDisplay` |
-| `src/contexts/` | Global state — `AuthContext` (current user + token), `ToastContext` (notifications) |
-| `src/lib/` | Helpers — `api.js` (axios instance), `download.js` (PDF/file downloads), `format.js` (date/time formatting) |
+| `src/pages/` | One file per page — `LoginPage`, `ManagerDashboard` (Home for the Admin and Officer), `StaffDashboard`, `EventsPage`, `SchedulePage`, `BookingsPage`, `BookVenuePage`, `MyBookingsPage`, `StaffTasksPage`, `AnalyticsPage`, `StaffManagementPage` (Accounts), `VenuesPage`, `DepartmentsPage`, and the password pages |
+| `src/components/` | Reusable bits — such as `AppLayout`, `Assistant` (the chat), `EventCalendarView`, `EventDetailDrawer`, `EventFormDialog`, `ColumnFilter`, `DatePicker`, `Select`, `TaskRow`, `ReadinessBadge` |
+| `src/contexts/` | Global state — `AuthContext` (current user + token), `ToastContext` (notifications), `ConfirmContext` ("Are you sure?" windows) |
+| `src/lib/` | Helpers — `api.js` (axios instance), `download.js` (PDF/file downloads), `format.js` (date/time formatting), `calendar.js` (Google Calendar), `analytics.js`, `assistant.js` |
 | `public/neu-logo.png` | The official NEU seal (also used as favicon) |
 
 ### App entry → routes
@@ -76,7 +84,7 @@ The frontend never talks to the database directly. All data flows through Larave
 
 ## Database (MySQL)
 
-Database name: `emd_tracker` — 6 tables.
+Database name: `emd_tracker` — 18 tables: the 9 below are ours, and Laravel uses the other 9 (logins, password links, cache, queued jobs and the list of database changes).
 
 ```
 users (id, name, email, password, role, is_active, ...)
@@ -96,6 +104,13 @@ users (id, name, email, password, role, is_active, ...)
   │            └──── documents (id, file_name, file_path,
   │                    file_size, mime_type, uploaded_by)
   │
+users ── department_id ──▶ departments (id, name, short_name, other_names, is_active)
+
+events ── venue_id ──▶ venues (id, name, building_id) ──▶ buildings (id, name, color)
+
+bookings (id, name, department_id, user_id, venue_id, event_date, event_time,
+          end_time, status, event_id once approved, ...)
+
 settings (id, key, value) ◀── seeded with school year config (unused but harmless)
 ```
 
@@ -109,11 +124,11 @@ settings (id, key, value) ◀── seeded with school year config (unused but h
 
 ---
 
-## The "AI" Feature (Rule-Based Classifier)
+## Event Readiness (Rule-Based Classifier)
 
 **File:** `app/Services/EventClassifier.php`
 
-This is the centerpiece of the defense. It's clean if/elif logic — no machine learning, no external APIs, no data training:
+Clean if/elif logic. No machine learning, no outside service and no data training; the assistant has nothing to do with it:
 
 ```
 1. If event is cancelled → "cancelled"; if completed → "completed"
@@ -152,7 +167,7 @@ Role enforcement happens in **two places**:
 - **Backend:** middleware on routes (`role:admin,officer`)
 - **Frontend:** `ProtectedRoute` component checks user role before rendering pages
 
-This double-gating means a malicious user can't bypass the UI to hit forbidden endpoints. On top of the role checks, the backend also checks each record: staff get HTTP 403 for events they aren't assigned to (and their tasks, documents, and reports). Deactivating an account signs it out everywhere, and an administrator can't deactivate or demote themselves, so there's always at least one active admin.
+This double-gating means a malicious user can't bypass the UI to hit forbidden endpoints. On top of the role checks, the backend also checks each record: staff see every event but can only update their own tasks, and a department can only change its own bookings (HTTP 403 otherwise). Deactivating an account signs it out everywhere, and an administrator can't deactivate or demote themselves, so there's always at least one active admin.
 
 ### Historical record protection
 
@@ -179,7 +194,9 @@ Only upcoming, completed and cancelled are stored; "ongoing" is worked out from 
 
 ---
 
-## The 4 Features (per briefing)
+## The Features
+
+The first four are from the Capstone 1 briefing. The rest were required by the panel at the Capstone 2 defense.
 
 | # | Feature | Key files |
 |---|---|---|
@@ -187,6 +204,13 @@ Only upcoming, completed and cancelled are stored; "ongoing" is worked out from 
 | 2 | **Task & Staff Assignment Tracking** | `TaskController.php`, `TaskRow.jsx`, `TaskFormDialog.jsx`, `EventDetailDrawer.jsx` |
 | 3 | **Rule-Based Event Readiness Classification + Analytics** | `EventClassifier.php`, `AnalyticsController.php`, `AnalyticsPage.jsx`, `ReadinessDonut.jsx` |
 | 4 | **Reports & Document Management** | `ReportController.php`, `DocumentController.php`, `event-report.blade.php`, `EventDetailDrawer.jsx` |
+| 5 | **No Double Bookings** | `VenueSlots.php`, `VenueClashes.php` |
+| 6 | **Online Booking and Waitlist** for every department | `BookingController.php`, `Bookings.php`, `BookVenuePage.jsx`, `BookingsPage.jsx` |
+| 7 | **Assistant** (a chatbot that answers from the live schedule and prepares bookings) | `app/Ai/Assistant.php`, `app/Ai/Tools/`, `Assistant.jsx` |
+| 8 | **Add to Google Calendar** | `frontend/src/lib/calendar.js` |
+| 9 | **Forgot Password** by email | `PasswordResetController.php`, `ForgotPasswordPage.jsx` |
+
+The panel also required the website itself, more useful analytics, filters on every Schedule column, and a question before anything important.
 
 ---
 
@@ -194,7 +218,10 @@ Only upcoming, completed and cancelled are stored; "ongoing" is worked out from 
 
 | Question | File to show |
 |---|---|
-| "How does the AI classification work?" | `backend/app/Services/EventClassifier.php` |
+| "How is readiness decided?" | `backend/app/Services/EventClassifier.php` |
+| "How does the chatbot get its answers?" | `backend/app/Ai/Assistant.php` and the lookups in `backend/app/Ai/Tools/` |
+| "How do you prevent double bookings?" | `backend/app/Services/VenueSlots.php` |
+| "How does the waitlist work?" | `backend/app/Services/Bookings.php` |
 | "How does authentication work?" | `backend/app/Http/Controllers/Api/AuthController.php` |
 | "Show me the database schema." | `backend/database/migrations/` (browse the folder) |
 | "How do roles work?" | `backend/app/Http/Middleware/EnsureUserHasRole.php` + `routes/api.php` |
@@ -211,30 +238,30 @@ Only upcoming, completed and cancelled are stored; "ongoing" is worked out from 
 
 ## Compliance with Professor's Rules
 
-| Rule | How we comply |
+Capstone 1 and the Capstone 2 defense followed the first rules: no outside services, local hosting only, and four features. The panel at the Capstone 2 defense then required a website for the whole university and a chatbot, and the professor told the group to follow the panel.
+
+| First rule | Now |
 |---|---|
-| No external service APIs (OpenAI, Firebase, etc.) | ✅ Only our own Laravel REST API. No third-party service calls. |
-| No machine learning | ✅ Classifier is hardcoded if/elif rules — visible in `EventClassifier.php` |
-| No data training | ✅ No model, no training data, no inference |
-| Local hosting only | ✅ Runs on Laragon (Apache + MySQL on the team's laptop) |
-| LAN access | ✅ Vite + Laravel both bind to 0.0.0.0; accessible at `http://<laptop-ip>:5173` |
-| Build everything from scratch | ✅ Backend, frontend, database all custom-built |
-| UI component libraries allowed | ✅ Uses FullCalendar, Recharts, Tailwind — these are visual tools, not service APIs |
-| Exactly 4 features | ✅ Strictly 4 features, no more |
+| No external service APIs | Changed by the panel. The features are still our own Laravel API; outside services only host it, keep its files, send its emails and write the assistant's answers |
+| No machine learning | Readiness is still hardcoded if/elif rules (`EventClassifier.php`). Only the assistant uses an AI service, as the panel asked |
+| No data training | Still true. We train no model: the assistant looks up the live data for each question |
+| Local hosting only | Changed by the panel. It's a website, and it still runs on one computer too |
+| LAN access | Still possible at `http://<laptop-ip>:5173` |
+| Build everything from scratch | Backend, frontend and database are all custom-built |
+| UI component libraries allowed | Uses FullCalendar, Recharts and Tailwind, which are visual tools |
+| Exactly 4 features | Changed: the professor allowed more if they fit the client's needs, and the panel required some |
 
 ---
 
 ## Numbers Worth Memorizing for Defense
 
-- **6 database tables**
-- **33 API routes** (~30 endpoints, since updates accept both PUT and PATCH)
-- **241 automated tests** (`php artisan test`)
-- **4 main features** (per briefing)
-- **3 user roles**
-- **8 build phases** completed
-- **About 100 lines** of classifier logic (the "AI"), including the reason shown with each result
+- **18 database tables**: 9 of our own and 9 that Laravel uses
+- **61 API routes**
+- **249 automated tests** (`php artisan test`), plus 15 for the website (`npm test`)
+- **4 user roles**: Administrator, Officer, Staff and Department
+- **About 100 lines** of readiness rules, including the reason shown with each result
 - **10 demo users** + about **330 made-up events** + **18 demo tasks** in the seeder
-- **PHP 8.3 / Laravel 13 / React 19 / MySQL 8.4** — all current versions
+- **Laravel 13 / React 19 / MySQL 8.4**, on PHP 8.3 or newer (8.4 online)
 
 ---
 
@@ -265,11 +292,13 @@ All accounts use password: **`password123`**
 2. **Accounts** → show user CRUD (admin-only, demonstrates role gating)
 3. **Events** → show Calendly-style calendar with classification colors
 4. **Click into Sports Fest** → show tasks → mark some Done → close drawer
-5. **Click Freshmen Orientation** → mark tasks done → close drawer → watch it turn GREEN (live AI demo)
+5. **Click Freshmen Orientation** → mark tasks done → close drawer → watch it turn GREEN
 6. **Analytics** → show bookings per venue and department, the busiest months, the year dropdown, the donut chart
 7. **Open an event** → click **Download report** → show downloaded PDF
 8. **Log out** → log in as **staff** to show role gating (no Accounts/Analytics in the menu)
 9. **Click user menu** → demonstrate Change Password
+10. **Log in as a department** → book a venue, then approve it as the Officer
+11. **Open the assistant** → ask which days are free, then tell it to book
 
 ---
 
@@ -278,4 +307,5 @@ All accounts use password: **`password123`**
 - `README.md` (main folder) — Setup guide for teammates and panel
 - `ROADMAP.md` (main folder) — Phased build log and decision log
 - `docs/OVERVIEW.md` — This document
+- `docs/revisions/` — Designs of what the panel required: online booking, going online, the assistant and the analytics
 - `docs/paper/CAPSTONE_PAPER_REFERENCE.md` — Facts and materials for writing the Capstone 2 paper

@@ -5,9 +5,12 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\User;
 use App\Models\Venue;
+use App\Services\VenueSlots;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 /**
@@ -110,6 +113,32 @@ class VenueSlotsTest extends TestCase
         $rehearsal->update(['event_time' => '13:00', 'end_time' => '14:00']);
         $this->postJson("/api/venues/{$duplicate->id}/merge", ['into_id' => $this->hall->id])->assertOk();
         $this->assertSame($this->hall->id, $rehearsal->fresh()->venue_id);
+    }
+
+    public function test_nothing_is_saved_at_a_venue_that_was_just_merged_or_deleted(): void
+    {
+        $ran = false;
+        try {
+            VenueSlots::reserve([$this->hall->id, 999], function () use (&$ran) {
+                $ran = true;
+            });
+            $this->fail('The venue is gone.');
+        } catch (HttpException $e) {
+            $this->assertSame([422, 'That venue was just merged or deleted. Refresh the page and choose another.'], [$e->getStatusCode(), $e->getMessage()]);
+        }
+        $this->assertFalse($ran);
+    }
+
+    public function test_merging_locks_both_venues(): void
+    {
+        $duplicate = Venue::create(['name' => 'UHALL']);
+        $first = null;
+        DB::listen(function ($query) use (&$first) {
+            $first ??= str_contains($query->sql, 'from "venues"') && str_contains($query->sql, 'order by "id"') ? $query->sql.implode(',', $query->bindings) : null;
+        });
+
+        $this->postJson("/api/venues/{$duplicate->id}/merge", ['into_id' => $this->hall->id])->assertOk();
+        $this->assertStringContainsString("in ({$duplicate->id}, {$this->hall->id})", (string) $first);
     }
 
     public function test_a_typed_place_cannot_hide_a_venue_from_the_list(): void

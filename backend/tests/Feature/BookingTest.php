@@ -490,6 +490,18 @@ class BookingTest extends TestCase
         $this->assertStringContainsString('Reason: Under repair', $text);
     }
 
+    public function test_a_link_typed_into_a_booking_is_not_a_link_in_the_email(): void
+    {
+        $booking = $this->booked($this->cas, ['name' => 'Forum [Open the form](http://evil.example)']);
+        $booking->update(['reason' => 'See ![this](http://evil.example/a.png) <a href="http://evil.example">page</a>']);
+
+        $html = (string) (new BookingNotice($booking, 'backed-out'))->toMail($this->officer)->render();
+
+        $this->assertStringContainsString('Forum [Open the form](http://evil.example)', $html);
+        $this->assertDoesNotMatchRegularExpression('/<[^>]+evil\.example/', $html, 'no link or picture');
+        $this->assertStringContainsString('href="'.config('app.frontend_url').'"', $html, 'our own button still works');
+    }
+
     public function test_the_department_hears_when_the_emd_moves_or_cancels_its_event(): void
     {
         $this->withoutDefer();

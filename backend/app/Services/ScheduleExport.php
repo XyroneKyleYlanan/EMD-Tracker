@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Event;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use PhpOffice\PhpSpreadsheet\Cell\StringValueBinder;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
@@ -37,6 +38,8 @@ class ScheduleExport
     public static function xlsx(int $year, Collection $events, ?string $note = null): string
     {
         $spreadsheet = new Spreadsheet;
+        // Every cell is text, so a name typed as "=1+1" can't run as a formula.
+        $spreadsheet->setValueBinder((new StringValueBinder)->setSetIgnoredErrors(true));
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle((string) $year);
 
@@ -89,7 +92,8 @@ class ScheduleExport
         fwrite($file, "\xEF\xBB\xBF");
         fputcsv($file, self::HEADERS, ',', '"', '', "\r\n");
         foreach ($events as $event) {
-            fputcsv($file, self::row($event, withYear: true), ',', '"', '', "\r\n");
+            // A spreadsheet app would run a cell that starts like a formula; an apostrophe makes it text.
+            fputcsv($file, preg_replace('/^(?=[=+\-@\t\r])/', "'", self::row($event, withYear: true)), ',', '"', '', "\r\n");
         }
         rewind($file);
         $csv = stream_get_contents($file);

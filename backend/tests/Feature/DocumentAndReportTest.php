@@ -104,6 +104,14 @@ class DocumentAndReportTest extends TestCase
             ->assertExactJson(['message' => 'This item no longer exists. It may have been deleted. Refresh the page.']);
     }
 
+    public function test_a_report_is_small_enough_for_mobile_data(): void
+    {
+        $event = Event::factory()->create(['name' => 'Niño Awards – “Night 1”']);
+        Sanctum::actingAs(User::factory()->officer()->create());
+
+        $this->assertLessThan(500 * 1024, strlen($this->get("/api/events/{$event->id}/report")->assertOk()->getContent()));
+    }
+
     public function test_report_handles_slashes_in_event_names(): void
     {
         $event = Event::factory()->create(['name' => 'Sports Fest 2026/2027']);

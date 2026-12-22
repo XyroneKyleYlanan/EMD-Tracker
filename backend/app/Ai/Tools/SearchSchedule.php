@@ -31,32 +31,41 @@ class SearchSchedule extends Lookup
     public function schema(JsonSchema $schema): array
     {
         return [
-            'words' => $schema->string()->description('Words from the event\'s name, a department\'s short name such as "CAS", or a status such as "cancelled" or "Critical". Leave out to get everything in the dates.'),
+            'words' => $schema->string()->description('Words from the event\'s name, or a status such as "cancelled" or "Critical". Leave out to get everything in the dates.'),
+            'department' => $schema->string()->description('A department\'s short name, from the list of departments, for the events of that department.'),
             'venue' => $schema->string()->description('A venue\'s name, from the list of venues.'),
-            'from' => $schema->string()->description('First day, YYYY-MM-DD. Leave out both dates to search from today on, or to find an event by its name on any date.'),
+            'from' => $schema->string()->description('First day, YYYY-MM-DD. Leave out both dates to search from today on, or to find an event by its name or department on any date.'),
             'to' => $schema->string()->description('Last day, YYYY-MM-DD.'),
         ];
     }
 
     public function handle(Request $request): string
     {
-        $request->validate(['words' => ['nullable', 'string'], 'venue' => ['nullable', 'string'], 'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d']]);
+        $request->validate(['words' => ['nullable', 'string'], 'department' => ['nullable', 'string'], 'venue' => ['nullable', 'string'], 'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d']]);
         $venue = null;
         if ($request->filled('venue') && ! $venue = $this->venue($request['venue'])) {
             return $this->noVenue($request['venue']);
         }
+        // Found the way Analytics does it, so both give the same numbers.
+        $names = new DepartmentNames;
+        $department = $request->filled('department') ? $names->of(new Event(['department' => $request['department']])) : null;
+        if ($department === []) {
+            return "There is no department called \"{$request['department']}\". Use a short name from the list of departments, or search for it with words.";
+        }
+        $between = fn (Carbon $from, Carbon $to) => $this->between($from, $to, $venue?->id)
+            ->when($department, fn (Collection $slots) => $slots->filter(fn (Event $slot) => array_intersect($department, $names->of($slot)))->values());
 
         $words = collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower((string) ($request['words'] ?? '')), -1, PREG_SPLIT_NO_EMPTY))->unique()->diff(self::SMALL);
         $anyDate = ! $request->filled('from') && ! $request->filled('to');
         // A name can be from any year, so without dates it's looked for everywhere.
-        $everywhere = $anyDate && $words->isNotEmpty();
+        $everywhere = $anyDate && ($words->isNotEmpty() || $department);
         $to = $request->filled('to') ? Carbon::parse($request['to']) : Carbon::create(2100);
         $from = $request->filled('from') ? Carbon::parse($request['from']) : ($everywhere ? Carbon::create(2000) : today()->min($to));
 
-        [$found, $close] = $this->matching($this->between($from, $to, $venue?->id), $words);
+        [$found, $close] = $this->matching($between($from, $to), $words);
         if ($found->isEmpty()) {
             $next = $words->isEmpty() && $request->filled('to') && $to->gte(today())
-                ? $this->between($to->copy()->addDay(), Carbon::create(2100), $venue?->id)->first()
+                ? $between($to->copy()->addDay(), Carbon::create(2100))->first()
                 : null;
 
             return 'Nothing found.'.($next ? " The next one after that:\n{$this->lines(collect([$next]))[0]}" : '');
@@ -64,12 +73,18 @@ class SearchSchedule extends Lookup
         [$ahead, $past] = $everywhere
             ? $found->partition(fn (Event $slot) => ($slot->end_date ?? $slot->event_date)->gte(today()))
             : [$found, collect()];
+        // Said here, because an AI forgets which dates it searched.
+        $when = match (true) {
+            $anyDate => 'from today on',
+            $request->filled('to') => "from {$this->day($from)} to {$this->day($to)}",
+            default => "from {$this->day($from)} on",
+        };
 
         return implode("\n", array_filter([
             $close ? 'No event has all of those words. The closest:' : null,
-            $ahead->isEmpty() ? 'Nothing from today on. Earlier ones, the latest first:' : "{$ahead->count()} found:",
+            $ahead->isEmpty() ? "Nothing from today on. {$past->count()} earlier{$this->unsure($past)}, the latest first:" : "{$ahead->count()} found {$when}{$this->unsure($ahead)}:",
             ...$this->lines($ahead->isEmpty() ? $past->reverse() : $ahead),
-            $ahead->isNotEmpty() && $past->isNotEmpty() ? "Also {$past->count()} earlier. Search with dates to see them." : null,
+            $ahead->isNotEmpty() && $past->isNotEmpty() ? "Also {$past->count()} earlier, so {$found->count()} in all years ({$this->confirmed($found)->count()} confirmed). Search with dates to see them." : null,
         ]));
     }
 
@@ -131,7 +146,7 @@ class SearchSchedule extends Lookup
      */
     private function totals(Collection $slots): array
     {
-        $held = $slots->filter(fn (Event $slot) => $slot->exists && $slot->status !== 'cancelled');
+        $held = $this->confirmed($slots);
         $names = new DepartmentNames;
         $labels = Department::all()->mapWithKeys(fn (Department $department) => [$department->id => $department->label()]);
         $which = $held->count() === $slots->count() ? "All {$held->count()}" : "The {$held->count()} confirmed ones (not cancelled, not only pencil booked)";
@@ -143,6 +158,19 @@ class SearchSchedule extends Lookup
                 : [$slot->department ?: 'no department'])->countBy()),
             "{$which}, by month: ".$this->listed($held->sortBy('event_date')->countBy(fn (Event $slot) => $slot->event_date->format('M Y'))->take(24)),
         ];
+    }
+
+    private function confirmed(Collection $slots): Collection
+    {
+        return $slots->filter(fn (Event $slot) => $slot->exists && $slot->status !== 'cancelled');
+    }
+
+    // Without this, a count is higher than the one on the Analytics page and nobody knows why.
+    private function unsure(Collection $slots): string
+    {
+        $others = $slots->count() - $this->confirmed($slots)->count();
+
+        return $others ? " ({$others} of them cancelled or only pencil booked)" : '';
     }
 
     // Counted here, because an AI miscounts.

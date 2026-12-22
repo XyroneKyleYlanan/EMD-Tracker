@@ -25,8 +25,10 @@ class VenueSlots
     public static function reserve(int|array|null $venues, Closure $save): mixed
     {
         return DB::transaction(function () use ($venues, $save) {
+            $ids = array_unique(array_filter((array) $venues));
             // Always in the same order, so two people moving events both ways never wait for each other.
-            Venue::whereKey(array_filter((array) $venues))->orderBy('id')->lockForUpdate()->get();
+            $locked = Venue::whereKey($ids)->orderBy('id')->lockForUpdate()->get();
+            abort_if($locked->count() < count($ids), 422, 'That venue was just merged or deleted. Refresh the page and choose another.');
 
             return $save();
         });

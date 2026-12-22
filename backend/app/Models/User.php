@@ -5,7 +5,6 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Password;
@@ -47,16 +46,6 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
-    public function isOfficer(): bool
-    {
-        return $this->role === 'officer';
-    }
-
-    public function isStaff(): bool
-    {
-        return $this->role === 'staff';
-    }
-
     // An account from another department: it books venues and never sees the EMD's own work.
     public function isDepartment(): bool
     {
@@ -93,20 +82,5 @@ class User extends Authenticatable
         $this->tokens()
             ->when($except instanceof PersonalAccessToken, fn ($tokens) => $tokens->whereKeyNot($except->getKey()))
             ->delete();
-    }
-
-    public function eventsCreated(): HasMany
-    {
-        return $this->hasMany(Event::class, 'created_by');
-    }
-
-    public function assignedTasks(): HasMany
-    {
-        return $this->hasMany(Task::class, 'assigned_to');
-    }
-
-    public function uploadedDocuments(): HasMany
-    {
-        return $this->hasMany(Document::class, 'uploaded_by');
     }
 }

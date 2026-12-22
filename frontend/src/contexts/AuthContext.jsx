@@ -19,9 +19,8 @@ export function AuthProvider({ children }) {
         localStorage.setItem('emd_user', JSON.stringify(res.data.user))
       })
       .catch((err) => {
-        // Only drop the session if the server rejected it, not when it's unreachable.
-        if (!err.response) return
-        forget()
+        // Only drop the session if the server rejected it, not when it's unreachable or has a problem.
+        if (err.response?.status === 401) forget()
       })
       .finally(() => setLoading(false))
   }, [])

@@ -110,7 +110,7 @@ class AssistantTest extends TestCase
         $this->event('Sports Fest', '2027-02-10', ['venue_id' => $this->gym->id, 'department' => 'CED']);
         $search = new SearchSchedule($this->staff);
 
-        $this->assertSame("1 found:\nFri, Jan 15, 2027 | 8:00 AM – 12:00 PM | University Hall | Foundation Week (CAS) | upcoming", $this->look($search, ['words' => 'foundation']));
+        $this->assertSame("1 found from today on:\nFri, Jan 15, 2027 | 8:00 AM – 12:00 PM | University Hall | Foundation Week (CAS) | upcoming", $this->look($search, ['words' => 'foundation']));
         $this->assertStringContainsString('Sports Fest', $this->look($search, ['words' => 'CED']));
         $this->assertStringContainsString('Sports Fest', $this->look($search, ['venue' => 'gymnasium']));
         $this->assertStringStartsWith('2 found', $this->look($search));
@@ -173,6 +173,40 @@ class AssistantTest extends TestCase
         foreach (['projector', 'EMD-77', 'Private plan'] as $never) {
             $this->assertStringNotContainsString($never, $forDepartment.$forEmd);
         }
+    }
+
+    public function test_a_count_says_what_is_in_it(): void
+    {
+        foreach (['2025-03-01', '2026-03-01', '2027-03-01', '2027-03-02'] as $day) {
+            $this->event('Choir Practice', $day);
+        }
+        Event::latest('id')->first()->update(['status' => 'cancelled']);
+        $search = new SearchSchedule($this->staff);
+
+        $all = $this->look($search, ['words' => 'choir']);
+        $this->assertStringStartsWith("2 found from today on (1 of them cancelled or only pencil booked):\n", $all);
+        $this->assertStringContainsString('Also 2 earlier, so 4 in all years (3 confirmed).', $all);
+        $this->assertStringStartsWith("1 found from Mon, Mar 1, 2027 to Mon, Mar 1, 2027:\n", $this->look($search, ['words' => 'choir', 'from' => '2027-03-01', 'to' => '2027-03-01']));
+        $this->assertStringStartsWith('3 found from Sun, Mar 1, 2026 on (1 ', $this->look($search, ['words' => 'choir', 'from' => '2026-03-01']));
+    }
+
+    public function test_a_departments_events_are_the_ones_analytics_counts(): void
+    {
+        $this->cas->department->update(['other_names' => 'Arts and Sciences']);
+        $this->event('Poetry Night', '2027-01-15', ['department' => 'Arts and Sciences']);
+        $this->event('Debate Cup', '2026-01-15', ['department' => 'CED/CAS']);
+        $this->event('CAS versus CED Game', '2027-01-16', ['department' => 'CED']);
+        $this->booking($this->cas, 'Our Forum', '2027-01-20');
+
+        $found = $this->look(new SearchSchedule($this->ced), ['department' => 'CAS']);
+
+        $this->assertStringStartsWith('2 found from today on (1 of them', $found);
+        $this->assertStringContainsString('Poetry Night', $found);
+        $this->assertStringContainsString('Pencil booked by CAS', $found);
+        $this->assertStringNotContainsString('Our Forum', $found, 'still private');
+        $this->assertStringNotContainsString('versus', $found);
+        $this->assertStringContainsString('so 3 in all years (2 confirmed)', $found);
+        $this->assertStringContainsString('no department called "Moon"', $this->look(new SearchSchedule($this->ced), ['department' => 'Moon']));
     }
 
     public function test_a_long_list_comes_with_real_counts(): void
@@ -610,5 +644,6 @@ class AssistantTest extends TestCase
         $this->assertStringContainsString('An Officer can approve and decline bookings', $guide($this->officer));
         $this->assertStringContainsString('My tasks', $guide($this->staff));
         $this->assertStringContainsString('CAS (College CAS)', $guide($this->staff));
+        $this->assertStringContainsString('say which dates it covers', $guide($this->staff));
     }
 }
