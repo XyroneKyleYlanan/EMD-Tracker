@@ -27,7 +27,7 @@ export default function DatePicker({ id, label, value, onChange, min, startAt })
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={`${label}: ${value ? formatDateShort(value) : 'not chosen'}`}
-        className="w-full inline-flex items-center justify-between gap-2 px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm text-left text-gray-900 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-neu-green"
+        className="w-full inline-flex items-center justify-between gap-2 px-3 py-2 border border-gray-300 rounded-lg bg-white text-base md:text-sm text-left text-gray-900 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-neu-green"
       >
         <span className={`truncate ${value ? '' : 'text-gray-500'}`}>{value ? formatDateShort(value) : 'Choose a date'}</span>
         <CalendarIcon width={15} height={15} className="flex-shrink-0 text-gray-500" />

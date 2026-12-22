@@ -13,7 +13,7 @@ export default function FilterDialog({ columns, rows, filters, onChange, onClear
   return (
     <div className="fixed inset-0 z-40 flex items-end md:hidden">
       <div className="fixed inset-0 bg-black/40" onClick={onClose}></div>
-      <div role="dialog" aria-modal="true" aria-label="Filters" className="relative w-full max-h-[85vh] flex flex-col bg-white rounded-t-xl shadow-xl">
+      <div role="dialog" aria-modal="true" aria-label="Filters" className="relative w-full max-h-[85%] flex flex-col bg-white rounded-t-xl shadow-xl">
         <header className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
           <h2 className="text-base font-semibold text-gray-900">Filters</h2>
           {active && (

@@ -193,7 +193,7 @@ export default function EventFormDialog({ event, start, onClose, onSaved }) {
     <div className="fixed inset-0 z-40 flex items-start md:items-center justify-center p-4 md:p-6">
       <div className="fixed inset-0 bg-black/40" onClick={close}></div>
 
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col">
+      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg max-h-full flex flex-col">
         <header className="px-6 py-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">
             {event ? 'Edit event' : 'New event'}
@@ -251,7 +251,7 @@ export default function EventFormDialog({ event, start, onClose, onSaved }) {
           )}
 
           <div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid md:grid-cols-2 gap-3">
               <Field label="Date" htmlFor="event-date" error={errors.event_date?.[0]}>
                 <DatePicker id="event-date" label="Date" value={form.event_date} onChange={(day) => update('event_date', day)} />
               </Field>

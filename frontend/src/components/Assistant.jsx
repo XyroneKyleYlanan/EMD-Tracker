@@ -26,6 +26,7 @@ export default function Assistant({ onSaved }) {
   const inputRef = useRef(null)
   const buttonRef = useRef(null)
   const endRef = useRef(null)
+  const panelRef = useRef(null)
   // Goes up with "New chat", so an answer to the old one is dropped.
   const chat = useRef(0)
 
@@ -43,6 +44,28 @@ export default function Assistant({ onSaved }) {
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'nearest' })
   }, [messages, waiting, error, open])
+
+  // An iPhone's keyboard covers the page and pushes it up, so on a phone the
+  // chat follows the part of the screen that still shows.
+  useEffect(() => {
+    const screen = window.visualViewport
+    if (!open || !screen) return
+    function fit() {
+      const phone = window.matchMedia('(max-width: 767px)').matches
+      Object.assign(panelRef.current.style, phone ? { top: `${screen.offsetTop}px`, height: `${screen.height}px` } : { top: '', height: '' })
+    }
+    function resize() {
+      fit()
+      endRef.current?.scrollIntoView({ block: 'nearest' })
+    }
+    fit()
+    screen.addEventListener('resize', resize)
+    screen.addEventListener('scroll', fit)
+    return () => {
+      screen.removeEventListener('resize', resize)
+      screen.removeEventListener('scroll', fit)
+    }
+  }, [open])
 
   async function answer(chatSoFar) {
     const current = chat.current
@@ -99,6 +122,7 @@ export default function Assistant({ onSaved }) {
 
       {open && (
         <section
+          ref={panelRef}
           role="dialog"
           aria-label="Assistant"
           className="fixed z-30 md:z-20 inset-0 h-dvh md:inset-auto md:right-6 md:bottom-6 md:w-96 md:h-[min(38rem,calc(100dvh-7rem))] flex flex-col bg-white md:border md:border-gray-200 md:rounded-xl md:shadow-xl overflow-hidden"
@@ -141,7 +165,7 @@ export default function Assistant({ onSaved }) {
                 <button type="button" onClick={() => answer(messages)} className="font-medium underline">Try again</button>
               </div>
             )}
-            <div ref={endRef} />
+            {messages.length > 0 && <div ref={endRef} />}
           </div>
 
           <form

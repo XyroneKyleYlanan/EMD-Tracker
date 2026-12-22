@@ -121,24 +121,14 @@ export default function StaffDashboard() {
   )
 }
 
-// The day in one plain paragraph, in place of a row of number cards.
-function StaffSummary({ summary }) {
-  const n = (count) => <strong className="font-semibold text-gray-900">{count}</strong>
-  const inProgress = summary.inProgressTasks
-  const open = summary.pendingTasks + inProgress
-  const done = summary.doneTasks
-  const events = summary.upcomingEvents
+// The day in one line, in place of a row of number cards.
+function StaffSummary({ summary: { pendingTasks, inProgressTasks, doneTasks, upcomingEvents } }) {
+  const n = (number) => <strong className="font-semibold text-gray-900">{number}</strong>
+  const open = pendingTasks + inProgressTasks
 
   return (
-    <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-gray-600">
-      {open === 0 ? <>You have no open tasks</> : <>You have {n(open)} open {open === 1 ? 'task' : 'tasks'}</>}
-      {inProgress > 0 && (inProgress === open
-        ? <>{open === 1 ? ' (in progress)' : ' (all in progress)'}</>
-        : <> ({n(inProgress)} in progress)</>)}
-      {done > 0 && <> and {n(done)} finished {done === 1 ? 'task' : 'tasks'}</>}.{' '}
-      {events === 0
-        ? <>None of your events are coming up.</>
-        : <>You have tasks on {n(events)} upcoming {events === 1 ? 'event' : 'events'}.</>}
+    <p className="mt-1 text-sm text-gray-500">
+      {n(open)} open {open === 1 ? 'task' : 'tasks'} · {n(doneTasks)} done · {n(upcomingEvents)} upcoming {upcomingEvents === 1 ? 'event' : 'events'}
     </p>
   )
 }

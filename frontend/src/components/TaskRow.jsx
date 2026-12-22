@@ -164,7 +164,7 @@ function TaskDetailDialog({ task, statusCfg, locked, onClose, onEdit }) {
     <div className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 md:p-6">
       <div className="fixed inset-0 bg-black/40" onClick={onClose}></div>
 
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] flex flex-col">
+      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-full flex flex-col">
         <header className="px-6 py-4 border-b border-gray-200 flex items-start justify-between gap-3">
           <h2 className="text-lg font-semibold text-gray-900 break-words min-w-0">{task.name}</h2>
           <span className={`text-xs font-medium px-2 py-1 rounded-md border flex-shrink-0 ${statusCfg.color}`}>

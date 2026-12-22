@@ -4,7 +4,7 @@ import { useDropdown } from '../lib/useDropdown'
 import { CheckIcon, ChevronDownIcon } from './icons'
 
 const LONG_LIST = 12
-const FIELD = 'w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm text-gray-900'
+const FIELD = 'w-full px-3 py-2 border border-gray-300 rounded-lg bg-white text-base md:text-sm text-gray-900'
 
 /**
  * The app's one dropdown, used instead of the browser's so it looks the same

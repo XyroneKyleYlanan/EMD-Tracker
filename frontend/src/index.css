@@ -156,6 +156,13 @@ input[type="radio"] {
   }
 }
 
+/* Smaller than 16 px and an iPhone zooms in when a box is tapped. */
+@media (max-width: 767px) {
+  input, textarea {
+    font-size: 16px;
+  }
+}
+
 /* Password boxes have their own show/hide eye, so Edge's built-in one is hidden. */
 input::-ms-reveal {
   display: none;

@@ -186,37 +186,18 @@ export default function ManagerDashboard() {
   )
 }
 
-// The day in one plain paragraph, in place of a row of number cards.
-function HomeSummary({ stats }) {
-  const n = (count) => <strong className="font-semibold text-gray-900">{count}</strong>
-  const plural = (count, one, many) => (count === 1 ? one : many)
-  const {
-    preparedUpcoming: prepared, needAttention, openTasks, overdueTasks, tasksDone, tasksTotal, thisWeek,
-  } = stats
+// The day in one line, in place of a row of number cards.
+function HomeSummary({ stats: { preparedUpcoming, needAttention, openTasks, overdueTasks, thisWeek } }) {
+  const n = (number) => <strong className="font-semibold text-gray-900">{number}</strong>
 
   return (
-    <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-gray-600">
-      {prepared === 0 ? (
-        <>No upcoming events are marked &ldquo;The EMD prepares this event&rdquo; yet. </>
-      ) : prepared === 1 ? (
-        <>The EMD-prepared event {needAttention ? 'needs attention' : 'is on track'}. </>
-      ) : needAttention === 0 ? (
-        <>All {n(prepared)} EMD-prepared events are on track. </>
-      ) : (
-        <>Of the {n(prepared)} EMD-prepared events, {n(needAttention)} {plural(needAttention, 'needs', 'need')} attention. </>
-      )}
-      {tasksTotal > 0 && (openTasks === 0 ? (
-        <>All {n(tasksTotal)} of their tasks are done. </>
-      ) : (
-        <>
-          Across them, {n(openTasks)} {plural(openTasks, 'task is', 'tasks are')} still open
-          {overdueTasks > 0 && <> (<strong className="font-semibold text-rose-700">{overdueTasks} overdue</strong>)</>}
-          {' '}and {n(tasksDone)} of {n(tasksTotal)} are done.{' '}
-        </>
-      ))}
-      {thisWeek === 0
-        ? <>Nothing is on the schedule in the next 7 days.</>
-        : <>The schedule has {n(thisWeek)} {plural(thisWeek, 'event', 'events')} in the next 7 days.</>}
+    <p className="mt-1 text-sm text-gray-500">
+      {needAttention > 0
+        ? <>{n(needAttention)} {needAttention === 1 ? 'needs' : 'need'} attention · </>
+        : preparedUpcoming > 0 && <>Nothing needs attention · </>}
+      {openTasks > 0 && <>{n(openTasks)} open {openTasks === 1 ? 'task' : 'tasks'} · </>}
+      {overdueTasks > 0 && <><strong className="font-semibold text-rose-700">{overdueTasks} overdue</strong> · </>}
+      {n(thisWeek)} {thisWeek === 1 ? 'event' : 'events'} in 7 days
     </p>
   )
 }
