@@ -3,7 +3,9 @@
 namespace App\Ai\Tools;
 
 use App\Models\Booking;
+use App\Models\Department;
 use App\Models\Event;
+use App\Services\DepartmentNames;
 use App\Services\VenueClashes;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Carbon;
@@ -119,21 +121,42 @@ class SearchSchedule extends Lookup
             ...$lines,
             "And {$more} more. Say how many there are, and offer to narrow it down.",
             ...($pencil ? ["Of these {$slots->count()}, only pencil booked and not approved yet: {$pencil}."] : []),
-            $this->totals('venue', $slots, fn (Event $slot) => $slot->venue?->name ?? 'no venue yet'),
-            $this->totals('department', $slots, fn (Event $slot) => $slot->department ?: 'no department'),
-            $this->totals('month', $slots->sortBy('event_date'), fn (Event $slot) => $slot->event_date->format('M Y'), ranked: false),
+            ...$this->totals($slots),
         ];
     }
 
-    // "All 45 by venue: University Hall 30; Gymnasium 15". Counted here, because an AI miscounts.
-    private function totals(string $by, Collection $slots, callable $of, bool $ranked = true): string
+    /**
+     * The same counts as the Analytics page: without cancelled events and
+     * pencil bookings, and with every spelling of a department together.
+     */
+    private function totals(Collection $slots): array
     {
-        $counts = $slots->countBy($of);
-        $shown = $ranked ? $counts->sortDesc()->take(self::TOP) : $counts->take(24);
-        $left = $counts->count() - $shown->count();
+        $held = $slots->filter(fn (Event $slot) => $slot->exists && $slot->status !== 'cancelled');
+        $names = new DepartmentNames;
+        $labels = Department::all()->mapWithKeys(fn (Department $department) => [$department->id => $department->label()]);
+        $which = $held->count() === $slots->count() ? "All {$held->count()}" : "The {$held->count()} confirmed ones (not cancelled, not only pencil booked)";
 
-        return "All {$slots->count()} by {$by}: ".$shown->map(fn (int $count, string $name) => "{$name} {$count}")->join('; ')
-            .($left > 0 ? "; and {$left} more" : '');
+        return [
+            "{$which}, by venue: ".$this->ranked($held->countBy(fn (Event $slot) => $slot->venue?->name ?? 'no venue yet')),
+            "{$which}, by department: ".$this->ranked($held->flatMap(fn (Event $slot) => ($ids = $names->of($slot))
+                ? array_map(fn (int $id) => $labels[$id], $ids)
+                : [$slot->department ?: 'no department'])->countBy()),
+            "{$which}, by month: ".$this->listed($held->sortBy('event_date')->countBy(fn (Event $slot) => $slot->event_date->format('M Y'))->take(24)),
+        ];
+    }
+
+    // Counted here, because an AI miscounts.
+    private function ranked(Collection $counts): string
+    {
+        $left = $counts->count() - self::TOP;
+
+        return $this->listed($counts->sortDesc()->take(self::TOP)).($left > 0 ? "; and {$left} more" : '');
+    }
+
+    // "University Hall 30; Gymnasium 15"
+    private function listed(Collection $counts): string
+    {
+        return $counts->map(fn (int $count, string $name) => "{$name} {$count}")->join('; ');
     }
 
     private function notes(Event $slot): array

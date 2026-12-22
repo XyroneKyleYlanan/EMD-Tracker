@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Department extends Model
 {
-    protected $fillable = ['name', 'short_name', 'is_active'];
+    protected $fillable = ['name', 'short_name', 'other_names', 'is_active'];
 
     protected $attributes = ['is_active' => true];
 

@@ -3,34 +3,45 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\Department;
 use App\Models\Event;
 use App\Models\User;
-use Carbon\CarbonInterface;
+use App\Models\Venue;
+use App\Services\DepartmentNames;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class AnalyticsController extends Controller
 {
+    // How many years get their own column. Older ones still count in the totals.
+    private const COLUMNS = 3;
+
     public function index(Request $request): JsonResponse
     {
-        $period = $request->input('period', 'all');
+        $request->validate(['year' => ['nullable', 'integer', 'between:2000,2100']]);
+        $year = $request->integer('year') ?: null;
 
-        // Calendar periods, like a report: this week (Sunday to Saturday, as on
-        // the calendar), this month, this year. Events count by their start date.
-        $range = match ($period) {
-            'week' => [today()->startOfWeek(CarbonInterface::SUNDAY), today()->endOfWeek(CarbonInterface::SATURDAY)],
-            'month' => [today()->startOfMonth(), today()->endOfMonth()],
-            'year' => [today()->startOfYear(), today()->endOfYear()],
-            default => null,
-        };
-        $inPeriod = fn ($query) => $range
-            ? $query->whereDate('event_date', '>=', $range[0])->whereDate('event_date', '<=', $range[1])
-            : $query;
+        // Events count in the year they start.
+        $inYear = fn ($query) => $query->when($year, fn ($q) => $q->whereYear('event_date', $year));
+        $events = $inYear(Event::query())->get();
+        // A cancelled event didn't use its venue.
+        $held = $events->where('status', '!=', 'cancelled');
+        $years = Event::pluck('event_date')->map->year->unique()->sort()->values();
 
         return response()->json([
-            'period' => $period,
-            'schedule' => $this->schedule($inPeriod(Event::with('venue:id,name'))->get()),
-            ...$this->preparation($inPeriod(Event::with([Event::READINESS_TASKS, 'venue:id,name']))
+            'year' => $year,
+            'years' => $years,
+            'columns' => $year ? [$year] : $years->take(-self::COLUMNS)->values(),
+            'since' => $events->min('event_date')?->toDateString(),
+            'schedule' => $this->schedule($events),
+            'venues' => $this->venues($held),
+            'departments' => $this->departments($held),
+            'months' => $this->spread($held, 12, fn (Event $event) => $event->event_date->month),
+            'weekdays' => $this->spread($held, 7, fn (Event $event) => $event->event_date->dayOfWeekIso),
+            'requests' => $this->requests($inYear(Booking::query())->get()),
+            ...$this->preparation($inYear(Event::with([Event::READINESS_TASKS, 'venue:id,name']))
                 ->where('needs_preparation', true)
                 ->where('status', '!=', 'cancelled')
                 ->get()),
@@ -39,34 +50,102 @@ class AnalyticsController extends Controller
 
     /**
      * Every event on the schedule: how many are upcoming, ongoing, completed or
-     * cancelled (these add up to the total), how many were rescheduled, the
-     * internal/external split, and the venues booked most.
+     * cancelled (these add up to the total), and how many were moved or are for
+     * an outside organizer.
      */
-    private function schedule($events): array
+    private function schedule(Collection $events): array
     {
         $status = ['upcoming' => 0, 'ongoing' => 0, 'completed' => 0, 'cancelled' => 0];
         foreach ($events as $event) {
             $status[$event->lifecycle]++;
         }
 
-        // Cancelled bookings didn't use the venue.
-        $venues = $events->where('status', '!=', 'cancelled')
-            ->whereNotNull('venue_id')
-            ->groupBy('venue_id')
-            ->map(fn ($bookings) => ['name' => $bookings->first()->venue->name, 'events' => $bookings->count()])
-            ->sortByDesc('events')
-            ->take(5)
-            ->values();
-
         return [
             'total' => $events->count(),
             'status' => $status,
             'rescheduled' => $events->whereNotNull('original_date')->count(),
-            'type' => [
-                'internal' => $events->where('event_type', 'internal')->count(),
-                'external' => $events->where('event_type', 'external')->count(),
+            'external' => $events->where('event_type', 'external')->count(),
+        ];
+    }
+
+    // Every venue, the most used first. The ones nobody used are last.
+    private function venues(Collection $events): Collection
+    {
+        $years = $this->perYear($events, fn (Event $event) => array_filter([$event->venue_id]));
+
+        return $this->ranked(Venue::all(['id', 'name'])->map(fn (Venue $venue) => ['name' => $venue->name, ...$this->counts($years, $venue->id)]));
+    }
+
+    /**
+     * Every department, the one that books the most first, and what was typed
+     * for the events that don't match any of them.
+     */
+    private function departments(Collection $events): array
+    {
+        $names = new DepartmentNames;
+        $of = $events->mapWithKeys(fn (Event $event) => [$event->id => $names->of($event)]);
+        $years = $this->perYear($events, fn (Event $event) => $of[$event->id]);
+        [$blank, $unlisted] = $events->filter(fn (Event $event) => ! $of[$event->id])->partition(fn (Event $event) => blank($event->department));
+
+        return [
+            'list' => $this->ranked(Department::all()
+                ->filter(fn (Department $department) => $department->is_active || isset($years[$department->id]))
+                ->map(fn (Department $department) => ['name' => $department->name, 'label' => $department->label(), ...$this->counts($years, $department->id)])),
+            'unlisted' => [
+                'events' => $unlisted->count(),
+                'names' => $unlisted->countBy('department')->map(fn (int $events, string $name) => ['name' => $name, 'events' => $events])
+                    ->sortBy([['events', 'desc'], ['name', 'asc']])->values(),
             ],
-            'venues' => $venues,
+            'blank' => $blank->count(),
+        ];
+    }
+
+    // [id => [2026 => 108, 2027 => 14]], for whatever an event belongs to.
+    private function perYear(Collection $events, callable $idsOf): array
+    {
+        $years = [];
+        foreach ($events->sortBy('event_date') as $event) {
+            foreach ($idsOf($event) as $id) {
+                $years[$id][$event->event_date->year] = ($years[$id][$event->event_date->year] ?? 0) + 1;
+            }
+        }
+
+        return $years;
+    }
+
+    private function counts(array $years, int $id): array
+    {
+        return ['total' => array_sum($years[$id] ?? []), 'years' => (object) ($years[$id] ?? [])];
+    }
+
+    private function ranked(Collection $rows): Collection
+    {
+        return $rows->sortBy([['total', 'desc'], ['name', 'asc']])->values();
+    }
+
+    // How many events fall on each month or weekday, from the first one.
+    private function spread(Collection $events, int $size, callable $of): array
+    {
+        $counts = $events->countBy($of);
+
+        return array_map(fn (int $i) => $counts[$i] ?? 0, range(1, $size));
+    }
+
+    // What departments asked for online, by the date they asked for.
+    private function requests(Collection $bookings): array
+    {
+        // Still counted as approved when it was cancelled later.
+        $answered = $bookings->whereNotNull('answered_at');
+        $declined = $answered->where('status', 'declined')->count();
+
+        return [
+            'total' => $bookings->count(),
+            'approved' => $answered->count() - $declined,
+            'declined' => $declined,
+            'waiting' => $bookings->where('status', 'pencil')->count(),
+            'waitlisted' => $bookings->where('status', 'waitlisted')->count(),
+            'answer_minutes' => $answered->isEmpty() ? null
+                : (int) round($answered->avg(fn (Booking $booking) => $booking->created_at->diffInMinutes($booking->answered_at))),
         ];
     }
 

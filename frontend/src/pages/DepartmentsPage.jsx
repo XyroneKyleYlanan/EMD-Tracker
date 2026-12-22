@@ -111,11 +111,12 @@ export default function DepartmentsPage() {
 function DepartmentDialog({ department, onClose, onSaved }) {
   const [name, setName] = useState(department?.name || '')
   const [shortName, setShortName] = useState(department?.short_name || '')
+  const [otherNames, setOtherNames] = useState(department?.other_names || '')
   const [errors, setErrors] = useState({})
 
   async function submit(e) {
     e.preventDefault()
-    const payload = { name, short_name: shortName.trim() || null }
+    const payload = { name, short_name: shortName.trim() || null, other_names: otherNames.trim() || null }
     try {
       if (department) await api.put(`/departments/${department.id}`, payload)
       else await api.post('/departments', payload)
@@ -132,6 +133,9 @@ function DepartmentDialog({ department, onClose, onSaved }) {
       </Field>
       <Field label="Short name" htmlFor="department-short" error={errors.short_name?.[0]} hint="Shown on the Schedule. Leave it blank to show the full name.">
         <input id="department-short" type="text" maxLength={50} value={shortName} onChange={(e) => setShortName(e.target.value)} className={inputClass} placeholder="e.g. CON" />
+      </Field>
+      <Field label="Also written as" htmlFor="department-other" error={errors.other_names?.[0]} hint="Other ways it's typed on the Schedule, with a comma between them. Analytics counts them all together.">
+        <input id="department-other" type="text" maxLength={1000} value={otherNames} onChange={(e) => setOtherNames(e.target.value)} className={inputClass} placeholder="e.g. Nursing Dept, BSN" />
       </Field>
     </Dialog>
   )

@@ -7,15 +7,11 @@ import EventBadges from '../components/EventBadges'
 import ReadinessDonut from '../components/ReadinessDonut'
 import EventDetailDrawer from '../components/EventDetailDrawer'
 import LoadError from '../components/LoadError'
-import { formatDateCompact, formatTimeRange } from '../lib/format'
+import Select from '../components/Select'
+import { MONTHS, WEEKDAYS, busiest, count, duration, percent } from '../lib/analytics'
+import { formatDateCompact, formatMonthYear, formatTimeRange } from '../lib/format'
 
-// Calendar periods, like a report. Events count by the day they start.
-const PERIODS = [
-  { value: 'week', label: 'This week' },
-  { value: 'month', label: 'This month' },
-  { value: 'year', label: 'This year' },
-  { value: 'all', label: 'All time' },
-]
+const ALL = 'all'
 
 const STATUSES = [
   { key: 'upcoming', label: 'Upcoming' },
@@ -24,21 +20,23 @@ const STATUSES = [
   { key: 'cancelled', label: 'Cancelled' },
 ]
 
+// Rows a list shows before "Show all".
+const SHOWN = 8
+
 export default function AnalyticsPage() {
   const { user } = useAuth()
-  const [period, setPeriod] = useState('year')
+  const [year, setYear] = useState(ALL)
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
   const [refresh, setRefresh] = useState(0)
 
-  // Show the loading state from the moment the period changes (or the drawer
+  // Show the loading state from the moment the year changes (or the drawer
   // changed something), then fetch.
-  function choosePeriod(value) {
-    if (value === period) return
+  function chooseYear(value) {
     setLoading(true)
-    setPeriod(value)
+    setYear(value)
   }
 
   function reload() {
@@ -52,38 +50,31 @@ export default function AnalyticsPage() {
   }
 
   useEffect(() => {
-    // Ignore answers for a period the user has already switched away from.
+    // Ignore answers for a year the user has already switched away from.
     let current = true
-    api.get(`/analytics?period=${period}`)
+    api.get('/analytics', { params: year === ALL ? {} : { year } })
       .then((res) => { if (current) { setData(res.data); setLoadError(null) } })
       .catch((err) => { if (current) setLoadError(err) })
       .finally(() => { if (current) setLoading(false) })
     return () => { current = false }
-  }, [period, refresh])
-
-  const periodLabel = PERIODS.find((p) => p.value === period).label.toLowerCase()
+  }, [year, refresh])
 
   return (
     <div className="max-w-6xl mx-auto">
       <div className="flex items-start justify-between gap-4 mb-6 flex-wrap">
         <div>
           <h1 className="text-2xl md:text-3xl font-semibold text-gray-900">Analytics</h1>
-          <p className="text-sm text-gray-500 mt-1">How the schedule and the EMD&apos;s preparation are going.</p>
+          <p className="text-sm text-gray-500 mt-1">How the university&apos;s venues are used, and how the EMD&apos;s preparation is going.</p>
         </div>
 
-        <div className="flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1 max-w-full overflow-x-auto">
-          {PERIODS.map((p) => (
-            <button
-              key={p.value}
-              onClick={() => choosePeriod(p.value)}
-              className={`px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition ${
-                period === p.value ? 'bg-neu-green text-white' : 'text-gray-600 hover:bg-gray-100'
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+        <Select
+          label="Year"
+          value={year}
+          onChange={chooseYear}
+          options={[{ value: ALL, label: 'All years' }, ...[...(data?.years || [])].reverse().map((y) => ({ value: y, label: String(y) }))]}
+          minWidth={128}
+          className="flex-shrink-0 w-32 px-3.5 py-2.5 border border-gray-300 rounded-lg bg-white hover:bg-gray-50 text-sm font-medium text-gray-900"
+        />
       </div>
 
       {loadError ? (
@@ -99,30 +90,53 @@ export default function AnalyticsPage() {
         </div>
       ) : (
         <div className={loading ? 'opacity-60' : ''}>
-          <SectionHeading
-            title="Events"
-            subtitle={`${data.schedule.total} event${data.schedule.total === 1 ? '' : 's'} on the schedule ${period === 'all' ? 'in total' : periodLabel}`}
-          />
-          <section className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <Highlights data={data} />
+
+          <SectionHeading title="Venues and departments" subtitle="Events per year, not counting cancelled ones." className="mt-10" />
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            <CountList title="Bookings per venue" subtitle="How often each venue is used." items={data.venues} columns={data.columns} noun="venues" />
+            <CountList
+              title="Bookings per department"
+              subtitle="An event shared by two departments counts for both."
+              items={data.departments.list.map((d) => ({ ...d, name: d.label, title: d.name }))}
+              columns={data.columns}
+              noun="departments"
+            >
+              <Unlisted departments={data.departments} isAdmin={user.role === 'admin'} />
+            </CountList>
+          </section>
+
+          <SectionHeading title="Busiest times" subtitle="When venues are the hardest to get." className="mt-10" />
+          <section className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <ColumnChart
+              className="lg:col-span-3"
+              title="By month"
+              subtitle={data.since && (!data.year || data.year === data.years[0]) ? `The schedule starts in ${formatMonthYear(data.since)}.` : `In ${data.year}.`}
+              counts={data.months}
+              names={MONTHS}
+            />
+            <ColumnChart className="lg:col-span-2" title="By day of the week" subtitle="The day an event starts." counts={data.weekdays} names={WEEKDAYS} />
+          </section>
+
+          <SectionHeading title="Online bookings" subtitle="What departments asked for on the website, and how fast the EMD answered." className="mt-10" />
+          <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <StatCard label="Requests" value={data.requests.total} accent="slate" />
+            <StatCard label="Approved" value={data.requests.approved} sublabel={data.requests.answer_minutes !== null && `of ${data.requests.approved + data.requests.declined} answered`} accent="slate" />
+            <StatCard label="On a waitlist" value={data.requests.waitlisted} accent="slate" />
+            <StatCard label="Average time to answer" value={duration(data.requests.answer_minutes)} accent="slate" />
+          </section>
+
+          <SectionHeading title="Events" subtitle={`${count(data.schedule.total, 'event')} on the schedule ${data.year ? `in ${data.year}` : 'in total'}`} className="mt-10" />
+          <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             {STATUSES.map((s) => (
-              <StatCard
-                key={s.key}
-                label={s.label}
-                value={data.schedule.status[s.key]}
-                sublabel={data.schedule.total ? `${percent(data.schedule.status[s.key], data.schedule.total)}%` : null}
-                accent="slate"
-              />
+              <StatCard key={s.key} label={s.label} value={data.schedule.status[s.key]} accent="slate" />
             ))}
-            <StatCard label="Rescheduled" value={data.schedule.rescheduled} sublabel="moved" accent="slate" />
+            <StatCard label="Rescheduled" value={data.schedule.rescheduled} accent="slate" />
+            <StatCard label="External" value={data.schedule.external} accent="slate" />
           </section>
           <p className="mt-2 text-xs text-gray-500">
-            Upcoming, ongoing, completed and cancelled add up to all events. Rescheduled events moved to a new date and are also counted in one of those.
+            The first four add up to all events. Rescheduled events moved to a new date, and external ones are for outside organizers. Both are also counted in the first four.
           </p>
-
-          <section className="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-            <EventTypeSplit type={data.schedule.type} />
-            <MostActiveVenues venues={data.schedule.venues} />
-          </section>
 
           <SectionHeading title="EMD preparation" subtitle="Events the EMD prepares, and how ready they are." className="mt-10" />
           <section className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
@@ -152,7 +166,7 @@ export default function AnalyticsPage() {
 
               {data.topUrgent.length === 0 ? (
                 <div className="text-sm text-gray-500 py-8 text-center">
-                  No upcoming events in this period.
+                  No upcoming events.
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -195,10 +209,6 @@ export default function AnalyticsPage() {
   )
 }
 
-function percent(part, whole) {
-  return whole ? Math.round((part / whole) * 100) : 0
-}
-
 function SectionHeading({ title, subtitle, className = '' }) {
   return (
     <div className={`mb-3 ${className}`}>
@@ -208,70 +218,142 @@ function SectionHeading({ title, subtitle, className = '' }) {
   )
 }
 
-// One ratio: how much of the schedule is booked by outside organizers.
-function EventTypeSplit({ type }) {
-  const total = type.internal + type.external
+// The three answers people open this page for.
+function Highlights({ data }) {
+  const venue = data.venues[0]
+  const department = data.departments.list[0]
+  const month = busiest(data.months, MONTHS)
+  const day = busiest(data.weekdays, WEEKDAYS)
+  const held = data.schedule.total - data.schedule.status.cancelled
+
+  return (
+    <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <Highlight label="Most used venue" value={venue?.total > 0 && venue.name} note={venue && `${count(venue.total, 'event')}, ${percent(venue.total, held)}% of all`} />
+      <Highlight
+        label="Books the most"
+        value={department?.total > 0 && department.label}
+        note={department && `${department.label === department.name ? '' : `${department.name}, `}${count(department.total, 'event')}`}
+      />
+      <Highlight label="Busiest month" value={month && `${month.name}${data.year ? ` ${data.year}` : ''}`} note={month && `${count(month.events, 'event')}. The busiest day is ${day.name}.`} />
+    </section>
+  )
+}
+
+function Highlight({ label, value, note }) {
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-5">
-      <h3 className="text-sm font-semibold text-gray-900 mb-4">Internal vs external</h3>
-      {total === 0 ? (
-        <div className="text-sm text-gray-500 py-4 text-center">No events in this period.</div>
+      <div className="text-sm font-medium text-gray-600">{label}</div>
+      <div className="mt-2 text-xl font-semibold text-gray-900 break-words">{value || 'None yet'}</div>
+      {value && <div className="mt-1 text-xs text-gray-500">{note}</div>}
+    </div>
+  )
+}
+
+// A ranking with a bar for the total and a number for each year.
+function CountList({ title, subtitle, items, columns, noun, children }) {
+  const [all, setAll] = useState(false)
+  const most = items[0]?.total || 0
+  const several = columns.length > 1
+  // The unused ones are last, and only in the full list.
+  const top = items.slice(0, SHOWN).filter((item) => item.total > 0)
+  const cells = { gridTemplateColumns: `minmax(0, 1fr) repeat(${columns.length + (several ? 1 : 0)}, 2.75rem)` }
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-5">
+      <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
+      <p className="text-xs text-gray-500 mt-0.5 mb-4">{subtitle}</p>
+      {most === 0 ? (
+        <div className="text-sm text-gray-500 py-4 text-center">No bookings yet.</div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4">
-            <TypeCount label="Internal" hint="NEU events" value={type.internal} total={total} />
-            <TypeCount label="External" hint="Outside organizers" value={type.external} total={total} />
+          <div className="grid text-xs text-gray-500 text-right" style={cells} aria-hidden="true">
+            <span></span>
+            {columns.map((year) => <span key={year}>{year}</span>)}
+            {several && <span>Total</span>}
           </div>
-          <div
-            className="mt-4 h-2.5 rounded-md bg-neu-green/15 overflow-hidden"
-            role="img"
-            aria-label={`${type.external} of ${total} events are external`}
-            title={`External: ${type.external} of ${total} events (${percent(type.external, total)}%)`}
-          >
-            <div className="h-full bg-neu-green rounded-r" style={{ width: `${percent(type.external, total)}%` }} />
-          </div>
-          <div className="mt-1.5 text-xs text-gray-500">The filled part is external.</div>
+          <ul className="mt-2 space-y-3">
+            {(all ? items : top).map((item) => (
+              <li key={item.title || item.name} title={`${item.title || item.name}: ${count(item.total, 'event')}`}>
+                <div className="grid items-baseline text-sm text-right tabular-nums" style={cells}>
+                  <span className="text-left text-gray-900 truncate">{item.name}</span>
+                  {columns.map((year) => (
+                    <span key={year} className={several ? 'text-gray-500' : 'text-gray-900 font-medium'}>
+                      <span className="sr-only">{year}: </span>{item.years[year] || 0}
+                    </span>
+                  ))}
+                  {several && <span className="text-gray-900 font-medium"><span className="sr-only">Total: </span>{item.total}</span>}
+                </div>
+                <div className="mt-1 h-2 rounded-r bg-neu-green" style={{ width: item.total ? `${Math.max(1, (item.total / most) * 100)}%` : 0 }} />
+              </li>
+            ))}
+          </ul>
+          {items.length > top.length && (
+            <button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="mt-4 text-xs font-medium text-neu-green hover:underline">
+              {all ? 'Show fewer' : `Show all ${items.length} ${noun}`}
+            </button>
+          )}
         </>
       )}
+      {children}
     </div>
   )
 }
 
-function TypeCount({ label, hint, value, total }) {
-  return (
-    <div>
-      <div className="text-sm font-medium text-gray-900">{label}</div>
-      <div className="mt-1 flex items-baseline gap-2">
-        <span className="text-2xl font-semibold text-gray-900">{value}</span>
-        <span className="text-xs text-gray-500">{percent(value, total)}%</span>
-      </div>
-      <div className="text-xs text-gray-500">{hint}</div>
-    </div>
-  )
-}
+// Events whose typed department isn't on the list, so nothing is left out quietly.
+function Unlisted({ departments: { unlisted, blank }, isAdmin }) {
+  const [open, setOpen] = useState(false)
+  if (!unlisted.events && !blank) return null
 
-// The venues booked most in this period (cancelled bookings don't count).
-function MostActiveVenues({ venues }) {
-  const most = venues[0]?.events || 0
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-5">
-      <h3 className="text-sm font-semibold text-gray-900">Most active venues</h3>
-      <p className="text-xs text-gray-500 mt-0.5 mb-4">Events per venue, not counting cancelled ones.</p>
-      {venues.length === 0 ? (
-        <div className="text-sm text-gray-500 py-4 text-center">No venue bookings in this period.</div>
-      ) : (
-        <ul className="space-y-3">
-          {venues.map((venue) => (
-            <li key={venue.name} title={`${venue.name}: ${venue.events} event${venue.events === 1 ? '' : 's'}`}>
-              <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="text-gray-900 truncate">{venue.name}</span>
-                <span className="text-gray-700 font-medium tabular-nums">{venue.events}</span>
-              </div>
-              <div className="mt-1 h-2 rounded-r bg-neu-green" style={{ width: `${Math.max(4, (venue.events / most) * 100)}%` }} />
-            </li>
-          ))}
-        </ul>
+    <div className="mt-4 pt-4 border-t border-gray-100 text-xs text-gray-500">
+      {unlisted.events > 0 && (
+        <p>
+          {count(unlisted.events, 'event')} {unlisted.events === 1 ? 'names' : 'name'} an office that isn&apos;t on the department list.{' '}
+          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="font-medium text-neu-green hover:underline">
+            {open ? 'Hide the names' : 'See the names'}
+          </button>
+        </p>
       )}
+      {open && (
+        <>
+          <div className="mt-3 max-h-56 overflow-y-auto overscroll-contain">
+            <ul className="columns-2 gap-6 pr-2 text-gray-700">
+              {unlisted.names.map((office) => (
+                <li key={office.name} className="flex justify-between gap-2 py-0.5 break-inside-avoid">
+                  <span className="min-w-0 break-words">{office.name}</span>
+                  <span className="tabular-nums text-gray-500">{office.events}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {isAdmin && (
+            <p className="mt-3">
+              Add an office, or another spelling of a department, in{' '}
+              <Link to="/admin/departments" className="font-medium text-neu-green hover:underline">Manage departments</Link>.
+            </p>
+          )}
+        </>
+      )}
+      {blank > 0 && <p className={unlisted.events > 0 ? 'mt-1' : ''}>{count(blank, 'event')} {blank === 1 ? 'has' : 'have'} no department.</p>}
+    </div>
+  )
+}
+
+function ColumnChart({ title, subtitle, counts, names, className = '' }) {
+  const most = Math.max(...counts)
+  return (
+    <div className={`bg-white rounded-xl border border-gray-200 p-5 ${className}`}>
+      <h3 className="text-sm font-semibold text-gray-900">{title}</h3>
+      <p className="text-xs text-gray-500 mt-0.5 mb-4">{subtitle}</p>
+      <ul className="flex items-end gap-1 sm:gap-2">
+        {counts.map((events, i) => (
+          <li key={names[i]} title={`${names[i]}: ${count(events, 'event')}`} className="flex-1 min-w-0 text-center text-xs">
+            <span className="block font-medium text-gray-700 tabular-nums">{events}</span>
+            <span className="block mx-auto mt-1 w-full max-w-9 rounded-t bg-neu-green" style={{ height: most ? Math.round((events / most) * 128) : 0 }}></span>
+            <span className="block border-t border-gray-200 pt-1.5 text-gray-500"><span className="sr-only">{names[i]}</span><span aria-hidden="true">{names[i].slice(0, 3)}</span></span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

@@ -22,7 +22,7 @@ A web application for event planning and task management with rule-based event r
 
 1. **Event Planning & Scheduling** — Calendar and list views, plus a Schedule page laid out like the office's sheet (one year at a time, colored by building), where every column header opens its own filter. Every event is Internal or External, shows its status (Upcoming, Ongoing, Completed, Cancelled), and notes when it was rescheduled
 2. **Task Assignment & Tracking** — Tasks per event, each with an owner, due date, priority and status; everyone has a My tasks page
-3. **Rule-Based Event Readiness Classification** — Hardcoded On Track / At Risk / Critical rules that also say why, plus an Analytics page
+3. **Rule-Based Event Readiness Classification** — Hardcoded On Track / At Risk / Critical rules that also say why, plus an Analytics page with bookings per venue and department for each year, the busiest months and days, and how fast bookings are answered
 4. **Reports & Document Management** — PDF event reports, Excel or CSV export of the Schedule, and file upload and download (PDF, Word, Excel, JPG, PNG, up to 10 MB)
 5. **No Double Bookings** — Two events or bookings can never hold the same venue and time, even when two people save at the same moment
 6. **Add to Google Calendar** — One click opens Google Calendar with the event filled in. An event over several days repeats its hours each day
@@ -244,7 +244,7 @@ All demo accounts use password: **`password123`**
 
 1. Create a database named `emd_tracker_demo` (same as step 4 above, with that name).
 2. In `backend/.env`, change `DB_DATABASE=emd_tracker` to `DB_DATABASE=emd_tracker_demo`.
-3. In `backend`, run `php artisan migrate:fresh --seed`. This loads 38 sample events, 18 tasks, the 10 demo accounts and a sample document.
+3. In `backend`, run `php artisan migrate:fresh --seed`. This loads about 330 made-up events from the last year and a half, 18 tasks, the 10 demo accounts and a sample document.
 4. To switch back to the real data, change `DB_DATABASE` back to `emd_tracker` and restart the app.
 
 Deleted something by mistake? The app backs up each database once a day. `php artisan backup:list` shows the backups, and `php artisan backup:restore` brings back the newest one. It saves the current data first as a `before-restore-...` snapshot, so a wrong restore can be undone with `php artisan backup:restore before-restore-...` (the name `backup:list` shows).
@@ -287,7 +287,7 @@ cd C:\laragon\www\EMDTracker\backend
 php artisan test
 ```
 
-The tests use a temporary in-memory database, so they never touch your demo data. The 229 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, the assistant, forgotten passwords, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
+The tests use a temporary in-memory database, so they never touch your demo data. The 241 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, the assistant, forgotten passwords, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
 
 ---
 

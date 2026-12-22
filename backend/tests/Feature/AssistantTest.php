@@ -188,9 +188,9 @@ class AssistantTest extends TestCase
 
         $this->assertStringStartsWith('45 found', $found);
         $this->assertStringContainsString('And 5 more', $found);
-        $this->assertStringContainsString('All 45 by venue: University Hall 30; Gymnasium 15', $found);
-        $this->assertStringContainsString('All 45 by department: CAS 30; CED 15', $found);
-        $this->assertStringContainsString('All 45 by month: Feb 2027 30; Mar 2027 15', $found);
+        $this->assertStringContainsString('All 45, by venue: University Hall 30; Gymnasium 15', $found);
+        $this->assertStringContainsString('All 45, by department: CAS 30; CED 15', $found);
+        $this->assertStringContainsString('All 45, by month: Feb 2027 30; Mar 2027 15', $found);
     }
 
     public function test_a_short_word_has_to_be_a_whole_word(): void

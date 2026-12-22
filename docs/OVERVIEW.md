@@ -40,7 +40,7 @@ The frontend never talks to the database directly. All data flows through Larave
 | `app/Http/Middleware/` | `EnsureUserHasRole` (role gates), `ForceJsonResponse` (forces JSON on `/api/*`) |
 | `app/Services/EventClassifier.php` | **The "AI" — rule-based readiness classifier** |
 | `database/migrations/` | Database schema definitions |
-| `database/seeders/DatabaseSeeder.php` | Demo data (10 users, 5 events, 18 tasks) |
+| `database/seeders/` | Demo data: 10 users, 5 events with 18 tasks, a sample schedule, and a year and a half of made-up past events |
 | `routes/api.php` | All API routes with their role guards |
 | `resources/views/pdf/event-report.blade.php` | PDF template for event reports |
 
@@ -205,6 +205,7 @@ Only upcoming, completed and cancelled are stored; "ongoing" is worked out from 
 | "Where is the routes file?" | `backend/routes/api.php` |
 | "How do you know it works?" | `backend/tests/` (run `php artisan test`) |
 | "How is data seeded for the demo?" | `backend/database/seeders/DatabaseSeeder.php` |
+| "How does Analytics know which department an event belongs to?" | `backend/app/Services/DepartmentNames.php` |
 
 ---
 
@@ -227,12 +228,12 @@ Only upcoming, completed and cancelled are stored; "ongoing" is worked out from 
 
 - **6 database tables**
 - **33 API routes** (~30 endpoints, since updates accept both PUT and PATCH)
-- **30 automated tests** (`php artisan test`)
+- **241 automated tests** (`php artisan test`)
 - **4 main features** (per briefing)
 - **3 user roles**
 - **8 build phases** completed
 - **About 100 lines** of classifier logic (the "AI"), including the reason shown with each result
-- **10 demo users** + **5 demo events** + **18 demo tasks** in the seeder
+- **10 demo users** + about **330 made-up events** + **18 demo tasks** in the seeder
 - **PHP 8.3 / Laravel 13 / React 19 / MySQL 8.4** — all current versions
 
 ---
@@ -265,7 +266,7 @@ All accounts use password: **`password123`**
 3. **Events** → show Calendly-style calendar with classification colors
 4. **Click into Sports Fest** → show tasks → mark some Done → close drawer
 5. **Click Freshmen Orientation** → mark tasks done → close drawer → watch it turn GREEN (live AI demo)
-6. **Analytics** → show donut chart, top urgent list, period filter
+6. **Analytics** → show bookings per venue and department, the busiest months, the year dropdown, the donut chart
 7. **Open an event** → click **Download report** → show downloaded PDF
 8. **Log out** → log in as **staff** to show role gating (no Accounts/Analytics in the menu)
 9. **Click user menu** → demonstrate Change Password

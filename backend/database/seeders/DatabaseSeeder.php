@@ -208,6 +208,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $this->call(ScheduleSeeder::class);
+        $this->call(HistorySeeder::class);
 
         Setting::set('school_year_start_month', '8');
         Setting::set('school_year_end_month', '5');

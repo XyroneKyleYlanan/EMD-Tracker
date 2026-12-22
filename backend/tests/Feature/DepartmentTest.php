@@ -47,6 +47,44 @@ class DepartmentTest extends TestCase
         $this->postJson('/api/departments', ['name' => 'College of Law'])->assertStatus(422)->assertJsonValidationErrors('name');
     }
 
+    public function test_other_spellings_belong_to_one_department(): void
+    {
+        Sanctum::actingAs(User::factory()->admin()->create());
+        $save = fn (Department $to, ?string $names) => $this->putJson("/api/departments/{$to->id}", ['other_names' => $names]);
+
+        $save($this->nursing, ' Nursing Dept,, BSN ,bsn')->assertOk()->assertJsonPath('department.other_names', 'Nursing Dept, BSN');
+        $this->assertSame('Nursing Dept, BSN', $this->getJson('/api/departments')->json('departments.1.other_names'));
+
+        foreach (['bsn', 'CON', 'College of Nursing', 'nursing'] as $taken) {
+            $save($this->cas, "Arts, {$taken}")->assertStatus(422)->assertJsonPath('errors.other_names.0', "\"{$taken}\" already belongs to College of Nursing.");
+        }
+        $save($this->nursing, '')->assertOk()->assertJsonPath('department.other_names', null);
+        $save($this->cas, 'BSN')->assertOk();
+    }
+
+    public function test_events_that_only_have_a_typed_name_count_too(): void
+    {
+        Event::factory()->create(['department' => 'Nursing']);
+        Event::factory()->create(['department' => 'CAS/CON']);
+        Event::factory()->create(['department' => 'Guidance']);
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $this->assertSame([1, 2], array_column($this->getJson('/api/departments')->json('departments'), 'events_count'));
+        $this->deleteJson("/api/departments/{$this->cas->id}")->assertStatus(422);
+        $this->assertModelExists($this->cas);
+    }
+
+    public function test_a_merged_department_leaves_its_names_behind(): void
+    {
+        $old = Department::create(['name' => 'Nursing Department', 'short_name' => 'ND', 'other_names' => 'BSN']);
+        $this->nursing->update(['other_names' => 'Nursing Office']);
+        Sanctum::actingAs(User::factory()->admin()->create());
+
+        $this->postJson("/api/departments/{$old->id}/merge", ['into_id' => $this->nursing->id])->assertOk();
+
+        $this->assertSame('Nursing Office, Nursing Department, ND, BSN', $this->nursing->fresh()->other_names);
+    }
+
     public function test_an_events_department_follows_the_list(): void
     {
         Sanctum::actingAs(User::factory()->admin()->create());
