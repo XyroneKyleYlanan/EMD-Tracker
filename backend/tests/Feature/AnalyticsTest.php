@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\User;
 use App\Models\Venue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Laravel\Ai\Tools\Request;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -100,8 +101,35 @@ class AnalyticsTest extends TestCase
             ['name' => 'SOM MPH', 'total' => 3, 'years' => ['2026' => 3]],
             ['name' => 'University Hall', 'total' => 3, 'years' => ['2025' => 1, '2026' => 2]],
             ['name' => 'Never Used', 'total' => 0, 'years' => []],
-        ], $this->analytics()['venues']);
+        ], array_map(fn (array $venue) => Arr::except($venue, 'departments'), $this->analytics()['venues']));
         $this->assertSame(['University Hall' => 1, 'Never Used' => 0, 'SOM MPH' => 0], array_column($this->analytics(2025)['venues'], 'total', 'name'));
+    }
+
+    public function test_a_venue_shows_which_departments_booked_it(): void
+    {
+        $nursing = Department::create(['name' => 'College of Nursing', 'short_name' => 'CON']);
+        $this->event('2025-03-02', ['department' => 'CAS']);
+        $this->event('2026-03-02', ['department' => 'College of Arts and Sciences']);
+        $this->event('2026-03-03', ['department' => 'CAS/CON']); // counts for both
+        $this->event('2026-03-04', ['department' => 'An old name', 'department_id' => $nursing->id]);
+        $this->event('2026-03-05', ['department' => 'Guidance']);
+        $this->event('2026-03-06', ['department' => 'ROTC']);
+        $this->event('2026-03-07');
+        $this->event('2026-03-08', ['department' => 'CAS', 'status' => 'cancelled']);
+        $this->event('2026-03-09', ['department' => 'CON', 'venue_id' => $this->som->id]);
+
+        $all = array_column($this->analytics()['venues'], 'departments', 'name');
+        $this->assertSame([
+            ['name' => 'College of Arts and Sciences', 'label' => 'CAS', 'total' => 3, 'years' => ['2025' => 1, '2026' => 2]],
+            ['name' => 'College of Nursing', 'label' => 'CON', 'total' => 2, 'years' => ['2026' => 2]],
+            // Always last, even with more events than a department.
+            ['name' => 'Not on the department list, or no department', 'label' => 'Others', 'total' => 3, 'years' => ['2026' => 3]],
+        ], $all['University Hall']);
+        $this->assertSame(['CON' => 1], array_column($all['SOM MPH'], 'total', 'label'));
+
+        $one = array_column($this->analytics(2025)['venues'], 'departments', 'name');
+        $this->assertSame(['CAS' => 1], array_column($one['University Hall'], 'total', 'label'));
+        $this->assertSame([], $one['SOM MPH']);
     }
 
     public function test_only_the_last_three_years_get_a_column_but_all_of_them_count(): void

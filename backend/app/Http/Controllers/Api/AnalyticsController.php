@@ -28,6 +28,8 @@ class AnalyticsController extends Controller
         $events = $inYear(Event::query())->get();
         // A cancelled event didn't use its venue.
         $held = $events->where('status', '!=', 'cancelled');
+        $names = new DepartmentNames;
+        $of = $held->mapWithKeys(fn (Event $event) => [$event->id => $names->of($event)])->all();
         $years = Event::pluck('event_date')->map->year->unique()->sort()->values();
 
         return response()->json([
@@ -36,8 +38,8 @@ class AnalyticsController extends Controller
             'columns' => $year ? [$year] : $years->take(-self::COLUMNS)->values(),
             'since' => $events->min('event_date')?->toDateString(),
             'schedule' => $this->schedule($events),
-            'venues' => $this->venues($held),
-            'departments' => $this->departments($held),
+            'venues' => $this->venues($held, $of),
+            'departments' => $this->departments($held, $of),
             'months' => $this->spread($held, 12, fn (Event $event) => $event->event_date->month),
             'weekdays' => $this->spread($held, 7, fn (Event $event) => $event->event_date->dayOfWeekIso),
             'requests' => $this->requests($inYear(Booking::query())->get()),
@@ -68,29 +70,43 @@ class AnalyticsController extends Controller
         ];
     }
 
-    // Every venue, the most used first. The ones nobody used are last.
-    private function venues(Collection $events): Collection
+    /**
+     * Every venue, the most used first, and which departments booked it. The
+     * ones nobody used are last.
+     *
+     * @param  array<int, int[]>  $of  event id => its departments' ids
+     */
+    private function venues(Collection $events, array $of): Collection
     {
         $years = $this->perYear($events, fn (Event $event) => array_filter([$event->venue_id]));
+        $departments = Department::all();
 
-        return $this->ranked(Venue::all(['id', 'name'])->map(fn (Venue $venue) => ['name' => $venue->name, ...$this->counts($years, $venue->id)]));
+        return $this->ranked(Venue::all(['id', 'name'])->map(function (Venue $venue) use ($events, $of, $years, $departments) {
+            // 0 is for events without a department on the list.
+            $here = $this->perYear($events->where('venue_id', $venue->id), fn (Event $event) => $of[$event->id] ?: [0]);
+            $rows = $this->ranked($this->departmentRows($departments->whereIn('id', array_keys($here)), $here));
+            if (isset($here[0])) {
+                $rows->push(['name' => 'Not on the department list, or no department', 'label' => 'Others', ...$this->counts($here, 0)]);
+            }
+
+            return ['name' => $venue->name, ...$this->counts($years, $venue->id), 'departments' => $rows];
+        }));
     }
 
     /**
      * Every department, the one that books the most first, and what was typed
      * for the events that don't match any of them.
+     *
+     * @param  array<int, int[]>  $of  event id => its departments' ids
      */
-    private function departments(Collection $events): array
+    private function departments(Collection $events, array $of): array
     {
-        $names = new DepartmentNames;
-        $of = $events->mapWithKeys(fn (Event $event) => [$event->id => $names->of($event)]);
         $years = $this->perYear($events, fn (Event $event) => $of[$event->id]);
         [$blank, $unlisted] = $events->filter(fn (Event $event) => ! $of[$event->id])->partition(fn (Event $event) => blank($event->department));
 
         return [
-            'list' => $this->ranked(Department::all()
-                ->filter(fn (Department $department) => $department->is_active || isset($years[$department->id]))
-                ->map(fn (Department $department) => ['name' => $department->name, 'label' => $department->label(), ...$this->counts($years, $department->id)])),
+            'list' => $this->ranked($this->departmentRows(
+                Department::all()->filter(fn (Department $department) => $department->is_active || isset($years[$department->id])), $years)),
             'unlisted' => [
                 'events' => $unlisted->count(),
                 'names' => $unlisted->countBy('department')->map(fn (int $events, string $name) => ['name' => $name, 'events' => $events])
@@ -98,6 +114,11 @@ class AnalyticsController extends Controller
             ],
             'blank' => $blank->count(),
         ];
+    }
+
+    private function departmentRows(Collection $departments, array $years): Collection
+    {
+        return $departments->map(fn (Department $department) => ['name' => $department->name, 'label' => $department->label(), ...$this->counts($years, $department->id)]);
     }
 
     // [id => [2026 => 108, 2027 => 14]], for whatever an event belongs to.

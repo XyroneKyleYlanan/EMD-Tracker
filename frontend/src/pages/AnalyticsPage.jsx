@@ -8,6 +8,7 @@ import ReadinessDonut from '../components/ReadinessDonut'
 import EventDetailDrawer from '../components/EventDetailDrawer'
 import LoadError from '../components/LoadError'
 import Select from '../components/Select'
+import { ChevronDownIcon } from '../components/icons'
 import { MONTHS, WEEKDAYS, busiest, count, duration, percent } from '../lib/analytics'
 import { formatDateCompact, formatMonthYear, formatTimeRange } from '../lib/format'
 
@@ -22,6 +23,9 @@ const STATUSES = [
 
 // Rows a list shows before "Show all".
 const SHOWN = 8
+
+// A department by its short name, with the full one on hover.
+const byLabel = (department) => ({ ...department, name: department.label, title: department.name })
 
 export default function AnalyticsPage() {
   const { user } = useAuth()
@@ -94,11 +98,11 @@ export default function AnalyticsPage() {
 
           <SectionHeading title="Venues and departments" subtitle="Events per year, not counting cancelled ones." className="mt-10" />
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-            <CountList title="Bookings per venue" subtitle="How often each venue is used." items={data.venues} columns={data.columns} noun="venues" />
+            <CountList title="Bookings per venue" subtitle="Click a venue to see which departments booked it." items={data.venues} columns={data.columns} noun="venues" />
             <CountList
               title="Bookings per department"
               subtitle="An event shared by two departments counts for both."
-              items={data.departments.list.map((d) => ({ ...d, name: d.label, title: d.name }))}
+              items={data.departments.list.map(byLabel)}
               columns={data.columns}
               noun="departments"
             >
@@ -249,9 +253,30 @@ function Highlight({ label, value, note }) {
   )
 }
 
-// A ranking with a bar for the total and a number for each year.
+// A name with a number for each year, and the total.
+function CountRow({ item, columns, className = 'text-gray-900', chevron }) {
+  const several = columns.length > 1
+  return (
+    <>
+      <span className={`flex items-center gap-1.5 min-w-0 text-left ${className}`}>
+        <span className="truncate group-hover:underline">{item.name}</span>
+        {chevron}
+      </span>
+      {columns.map((year) => (
+        <span key={year} className={several ? 'text-gray-500' : `${className} font-medium`}>
+          <span className="sr-only">{year}: </span>{item.years[year] || 0}
+        </span>
+      ))}
+      {several && <span className={`${className} font-medium`}><span className="sr-only">Total: </span>{item.total}</span>}
+    </>
+  )
+}
+
+// A ranking with a bar for the total and a number for each year. A venue opens
+// to show its departments.
 function CountList({ title, subtitle, items, columns, noun, children }) {
   const [all, setAll] = useState(false)
+  const [open, setOpen] = useState(null)
   const most = items[0]?.total || 0
   const several = columns.length > 1
   // The unused ones are last, and only in the full list.
@@ -274,16 +299,35 @@ function CountList({ title, subtitle, items, columns, noun, children }) {
           <ul className="mt-2 space-y-3">
             {(all ? items : top).map((item) => (
               <li key={item.title || item.name} title={`${item.title || item.name}: ${count(item.total, 'event')}`}>
-                <div className="grid items-baseline text-sm text-right tabular-nums" style={cells}>
-                  <span className="text-left text-gray-900 truncate">{item.name}</span>
-                  {columns.map((year) => (
-                    <span key={year} className={several ? 'text-gray-500' : 'text-gray-900 font-medium'}>
-                      <span className="sr-only">{year}: </span>{item.years[year] || 0}
-                    </span>
-                  ))}
-                  {several && <span className="text-gray-900 font-medium"><span className="sr-only">Total: </span>{item.total}</span>}
-                </div>
+                {item.departments?.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setOpen(open === item.name ? null : item.name)}
+                    aria-expanded={open === item.name}
+                    className="grid w-full items-baseline text-sm text-right tabular-nums group"
+                    style={cells}
+                  >
+                    <CountRow
+                      item={item}
+                      columns={columns}
+                      chevron={<ChevronDownIcon width={14} height={14} className={`flex-shrink-0 text-gray-400 transition ${open === item.name ? 'rotate-180' : ''}`} />}
+                    />
+                  </button>
+                ) : (
+                  <div className="grid items-baseline text-sm text-right tabular-nums" style={cells}>
+                    <CountRow item={item} columns={columns} />
+                  </div>
+                )}
                 <div className="mt-1 h-2 rounded-r bg-neu-green" style={{ width: item.total ? `${Math.max(1, (item.total / most) * 100)}%` : 0 }} />
+                {open === item.name && item.departments?.length > 0 && (
+                  <ul className="mt-2 mb-4 pl-3 space-y-1.5">
+                    {item.departments.map(byLabel).map((department) => (
+                      <li key={department.title} title={`${department.title}: ${count(department.total, 'event')}`} className="grid items-baseline text-xs text-right tabular-nums" style={cells}>
+                        <CountRow item={department} columns={columns} className="text-gray-600" />
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>

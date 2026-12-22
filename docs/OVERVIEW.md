@@ -257,7 +257,7 @@ Capstone 1 and the Capstone 2 defense followed the first rules: no outside servi
 
 - **18 database tables**: 9 of our own and 9 that Laravel uses
 - **61 API routes**
-- **250 automated tests** (`php artisan test`), plus 15 for the website (`npm test`)
+- **251 automated tests** (`php artisan test`), plus 15 for the website (`npm test`)
 - **4 user roles**: Administrator, Officer, Staff and Department
 - **About 100 lines** of readiness rules, including the reason shown with each result
 - **10 demo users** + about **330 made-up events** + **18 demo tasks** in the seeder
@@ -293,7 +293,7 @@ All accounts use password: **`password123`**
 3. **Events** → show Calendly-style calendar with classification colors
 4. **Click into Sports Fest** → show tasks → mark some Done → close drawer
 5. **Click Freshmen Orientation** → mark tasks done → close drawer → watch it turn GREEN
-6. **Analytics** → show bookings per venue and department, the busiest months, the year dropdown, the donut chart
+6. **Analytics** → show bookings per venue and department, click a venue to see which departments booked it, the busiest months, the year dropdown, the donut chart
 7. **Open an event** → click **Download report** → show downloaded PDF
 8. **Log out** → log in as **staff** to show role gating (no Accounts/Analytics in the menu)
 9. **Click user menu** → demonstrate Change Password

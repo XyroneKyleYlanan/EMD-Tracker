@@ -42,7 +42,7 @@ From top to bottom:
 |---|---|
 | Year | A dropdown like the one on the Schedule: "All years" or one year. It replaces This week, This month, This year and All time. It opens on "All years", so January isn't empty |
 | Three answers | The most used venue, the department that books the most, and the busiest month |
-| Bookings per venue | The top 8 with a column for each year, up to the last 3, and "Show all" |
+| Bookings per venue | The top 8 with a column for each year, up to the last 3, and "Show all". Clicking a venue shows which departments booked it, with the same columns. "Others" is for offices that aren't on the department list and events without a department |
 | Bookings per department | The same, for departments |
 | Busiest times | Events by month and by day of the week |
 | Online bookings | Requests, approved, on a waitlist, and the average time to answer |

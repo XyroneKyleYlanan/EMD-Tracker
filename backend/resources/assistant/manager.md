@@ -6,4 +6,4 @@
 ## Preparing events
 - In an event's panel: "+ Add task" (owner, due date, priority), "+ Upload file", and "Download report" (PDF).
 - The Schedule page has "Export" (Excel or CSV). It exports the rows shown after filtering.
-- The Analytics page shows bookings per venue and per department for each year, the busiest months and days, online bookings and readiness. Choose a year at the top.
+- The Analytics page shows bookings per venue and per department for each year, the busiest months and days, online bookings and readiness. Choose a year at the top, and click a venue to see which departments booked it.
