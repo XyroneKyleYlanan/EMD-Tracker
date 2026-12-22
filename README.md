@@ -54,7 +54,7 @@ Also included: automatic daily backups (database and documents), and a one-time 
 
 ```bash
 cd C:\laragon\www
-git clone https://github.com/XyroneKyleYlanan/EMO-Tracker.git EMDTracker
+git clone https://github.com/XyroneKyleYlanan/EMD-Tracker.git EMDTracker
 ```
 
 The project must live inside Laragon's `www` folder — i.e., `C:\laragon\www\EMDTracker\`.
@@ -164,7 +164,7 @@ The `export PATH` line is needed because Homebrew doesn't link versioned PHP and
 
 ```bash
 cd ~/Projects
-git clone https://github.com/XyroneKyleYlanan/EMO-Tracker.git EMDTracker
+git clone https://github.com/XyroneKyleYlanan/EMD-Tracker.git EMDTracker
 ```
 
 **3. Backend setup:**

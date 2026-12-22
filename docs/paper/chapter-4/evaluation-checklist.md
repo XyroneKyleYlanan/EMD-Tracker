@@ -34,7 +34,7 @@ The Administrator and Officer sessions use the **demo data**, never the EMO's re
 1. Open `backend/.env` and change `DB_DATABASE=emo_tracker` to `DB_DATABASE=emo_tracker_demo`. Save.
 2. In Terminal:
    ```
-   cd ~/Projects/EMOTracker/backend
+   cd ~/Projects/EMDTracker/backend
    php artisan config:show database.connections.mysql.database
    ```
    It must end with **emo_tracker_demo**. If it says `emo_tracker`, **stop**: step 1 didn't save.
