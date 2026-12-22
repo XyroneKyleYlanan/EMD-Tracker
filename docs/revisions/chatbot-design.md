@@ -46,7 +46,7 @@ The panel requires a chatbot that uses RAG and really helps with the system. Not
 
 | Lookup | What it gives | Who has it |
 |---|---|---|
-| Schedule | Events and pencil bookings by name, venue, department or date. A long list comes with its totals by venue, department and month, counted by our code. For the EMD, also why an event is At Risk or Critical | Everyone |
+| Schedule | Events and pencil bookings by name, venue, department or date. "How many" and "which has the most" get totals by venue, department, year and month, counted by our code: all years, like the Analytics page, unless a year is named. For the EMD, also why an event is At Risk or Critical | Everyone |
 | Free times | Free days and hours of one venue, or of all venues | Everyone |
 | Bookings | A department's own bookings; everyone's open bookings for the EMD | Everyone |
 | My tasks | The person's own tasks: name, event, due date, priority and status. Nobody else's | Admin, Officer, Staff |

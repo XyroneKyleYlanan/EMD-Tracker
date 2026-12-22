@@ -209,6 +209,26 @@ class AssistantTest extends TestCase
         $this->assertStringContainsString('no department called "Moon"', $this->look(new SearchSchedule($this->ced), ['department' => 'Moon']));
     }
 
+    public function test_counting_covers_all_years_like_analytics(): void
+    {
+        $this->event('Old Fair', '2025-03-01');
+        $this->event('Older Fair', '2025-04-01');
+        $this->event('Sports Fest', '2027-02-10', ['venue_id' => $this->gym->id, 'department' => 'CED']);
+        $this->event('Called Off', '2027-02-11', ['venue_id' => $this->gym->id, 'department' => 'CED', 'status' => 'cancelled']);
+        $search = new SearchSchedule($this->staff);
+
+        $this->assertSame(implode("\n", [
+            '4 found in all years (1 of them cancelled or only pencil booked).',
+            'The 3 confirmed ones (not cancelled, not only pencil booked), by venue: University Hall 2; Gymnasium 1',
+            'The 3 confirmed ones (not cancelled, not only pencil booked), by department: CAS 2; CED 1',
+            'The 3 confirmed ones (not cancelled, not only pencil booked), by year: 2025 2; 2027 1',
+            'The 3 confirmed ones (not cancelled, not only pencil booked), by month: Mar 2025 1; Apr 2025 1; Feb 2027 1',
+        ]), $this->look($search, ['totals' => true]));
+        $this->assertStringStartsWith('2 found from Fri, Jan 1, 2027 to Fri, Dec 31, 2027 (1 ', $this->look($search, ['totals' => true, 'from' => '2027-01-01', 'to' => '2027-12-31']));
+        $this->assertStringStartsWith("2 found in all years.\n", $this->look($search, ['totals' => true, 'department' => 'CAS']));
+        $this->assertStringContainsString('with totals', (string) (new Assistant($this->staff))->instructions());
+    }
+
     public function test_a_long_list_comes_with_real_counts(): void
     {
         foreach (range(1, 30) as $i) {

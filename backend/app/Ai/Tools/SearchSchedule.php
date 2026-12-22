@@ -36,6 +36,7 @@ class SearchSchedule extends Lookup
             'venue' => $schema->string()->description('A venue\'s name, from the list of venues.'),
             'from' => $schema->string()->description('First day, YYYY-MM-DD. Leave out both dates to search from today on, or to find an event by its name or department on any date.'),
             'to' => $schema->string()->description('Last day, YYYY-MM-DD.'),
+            'totals' => $schema->boolean()->description('True to count: for "how many events..." and "which venue or department has the most...". Without dates it counts all years, like the Analytics page. If the person names a year or a month, always give its first and last day too.'),
         ];
     }
 
@@ -56,11 +57,12 @@ class SearchSchedule extends Lookup
             ->when($department, fn (Collection $slots) => $slots->filter(fn (Event $slot) => array_intersect($department, $names->of($slot)))->values());
 
         $words = collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower((string) ($request['words'] ?? '')), -1, PREG_SPLIT_NO_EMPTY))->unique()->diff(self::SMALL);
+        $totals = $request->boolean('totals');
         $anyDate = ! $request->filled('from') && ! $request->filled('to');
         // A name can be from any year, so without dates it's looked for everywhere.
         $everywhere = $anyDate && ($words->isNotEmpty() || $department);
         $to = $request->filled('to') ? Carbon::parse($request['to']) : Carbon::create(2100);
-        $from = $request->filled('from') ? Carbon::parse($request['from']) : ($everywhere ? Carbon::create(2000) : today()->min($to));
+        $from = $request->filled('from') ? Carbon::parse($request['from']) : ($everywhere || $totals ? Carbon::create(2000) : today()->min($to));
 
         [$found, $close] = $this->matching($between($from, $to), $words);
         if ($found->isEmpty()) {
@@ -70,18 +72,22 @@ class SearchSchedule extends Lookup
 
             return 'Nothing found.'.($next ? " The next one after that:\n{$this->lines(collect([$next]))[0]}" : '');
         }
-        [$ahead, $past] = $everywhere
-            ? $found->partition(fn (Event $slot) => ($slot->end_date ?? $slot->event_date)->gte(today()))
-            : [$found, collect()];
         // Said here, because an AI forgets which dates it searched.
         $when = match (true) {
-            $anyDate => 'from today on',
+            $anyDate => $totals ? 'in all years' : 'from today on',
             $request->filled('to') => "from {$this->day($from)} to {$this->day($to)}",
             default => "from {$this->day($from)} on",
         };
+        $closest = $close ? 'No event has all of those words. The closest:' : null;
+        if ($totals) {
+            return implode("\n", array_filter([$closest, "{$found->count()} found {$when}{$this->unsure($found)}.", ...$this->totals($found)]));
+        }
+        [$ahead, $past] = $everywhere
+            ? $found->partition(fn (Event $slot) => ($slot->end_date ?? $slot->event_date)->gte(today()))
+            : [$found, collect()];
 
         return implode("\n", array_filter([
-            $close ? 'No event has all of those words. The closest:' : null,
+            $closest,
             $ahead->isEmpty() ? "Nothing from today on. {$past->count()} earlier{$this->unsure($past)}, the latest first:" : "{$ahead->count()} found {$when}{$this->unsure($ahead)}:",
             ...$this->lines($ahead->isEmpty() ? $past->reverse() : $ahead),
             $ahead->isNotEmpty() && $past->isNotEmpty() ? "Also {$past->count()} earlier, so {$found->count()} in all years ({$this->confirmed($found)->count()} confirmed). Search with dates to see them." : null,
@@ -156,6 +162,7 @@ class SearchSchedule extends Lookup
             "{$which}, by department: ".$this->ranked($held->flatMap(fn (Event $slot) => ($ids = $names->of($slot))
                 ? array_map(fn (int $id) => $labels[$id], $ids)
                 : [$slot->department ?: 'no department'])->countBy()),
+            "{$which}, by year: ".$this->listed($held->countBy(fn (Event $slot) => $slot->event_date->format('Y'))->sortKeys()),
             "{$which}, by month: ".$this->listed($held->sortBy('event_date')->countBy(fn (Event $slot) => $slot->event_date->format('M Y'))->take(24)),
         ];
     }
