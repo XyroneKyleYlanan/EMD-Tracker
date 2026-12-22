@@ -126,4 +126,4 @@ Files: `frontend/src/pages/SchedulePage.jsx`, new `frontend/src/components/Colum
 ### Asking before acting (done)
 The panel asked for confirmations. The system asks first when an action changes the Schedule or a booking, changes who can log in, can't be undone, or would lose what was typed. It doesn't ask for searching, filters, exports or a task's status, because a question on every click is one nobody reads.
 
-Each gets its own short design first: [going online and forgot password](going-online-design.md), the chatbot, analytics, Google Calendar. Then a full audit, and the paper last.
+Each gets its own short design first: [going online and forgot password](going-online-design.md), [the chatbot](chatbot-design.md), analytics, Google Calendar. Then a full audit, and the paper last.

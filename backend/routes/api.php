@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AnalyticsController;
+use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
 use App\Http\Controllers\Api\BuildingController;
@@ -49,6 +50,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/bookings', [BookingController::class, 'index']);
     Route::get('/availability', [BookingController::class, 'availability']);
     Route::get('/event-clashes', [EventController::class, 'clashes'])->middleware('role:admin,department');
+
+    Route::post('/assistant', AssistantController::class)->middleware('throttle:assistant');
 
     // Departments book, change and back out; the EMD answers.
     Route::middleware(['role:department', 'throttle:booking'])->group(function () {

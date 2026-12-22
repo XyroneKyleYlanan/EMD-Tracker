@@ -131,3 +131,21 @@ export const EyeOffIcon = (props) => (
     <path d="M1 1l22 22" />
   </svg>
 )
+
+export const ChatIcon = (props) => (
+  <svg {...baseProps} {...props}>
+    <path d="M21 11.5a8.4 8.4 0 01-12.2 7.5L3 21l2-5.8A8.4 8.4 0 1121 11.5z" />
+  </svg>
+)
+
+export const SendIcon = (props) => (
+  <svg {...baseProps} {...props}>
+    <path d="M12 19V5M5 12l7-7 7 7" />
+  </svg>
+)
+
+export const CloseIcon = (props) => (
+  <svg {...baseProps} {...props}>
+    <path d="M18 6L6 18M6 6l12 12" />
+  </svg>
+)

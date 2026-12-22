@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\Booking;
 use App\Models\Event;
+use App\Models\User;
 use App\Models\Venue;
 use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -57,6 +59,29 @@ class VenueSlots
                 ->map->asEvent()
                 ->filter(fn (Event $pencil) => $slot->status !== 'cancelled' && VenueClashes::between($slot, $pencil)),
         )->values();
+    }
+
+    /**
+     * Every event and pencil booking on the calendar between two dates, as
+     * events: at one venue, or at all of them.
+     */
+    public static function held(Carbon $from, Carbon $to, ?int $venueId = null): Collection
+    {
+        $range = new Event(['event_date' => $from, 'end_date' => $to]);
+        $between = fn ($query) => $query->when($venueId, fn ($q) => $q->where('venue_id', $venueId))->tap(fn ($q) => VenueClashes::sameDays($q, $range));
+
+        return $between(Event::with('venue'))->where('status', '!=', 'cancelled')->get()
+            ->concat($between(Booking::with(['department', 'venue']))->status('pencil')->get()->map->asEvent());
+    }
+
+    // Departments see who pencil booked a time, but not what for, unless it's their own.
+    public static function nameFor(User $user, Event $slot): ?string
+    {
+        return match (true) {
+            $slot->exists => $slot->name,
+            ! $user->isDepartment(), $user->department_id === $slot->booked_for => $slot->title,
+            default => null,
+        };
     }
 
     // Call inside reserve(), before saving.

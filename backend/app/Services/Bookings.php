@@ -9,6 +9,8 @@ use App\Notifications\BookingNotice;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Everything that happens to a booking: sending, answering, backing out, and
@@ -20,22 +22,50 @@ class Bookings
     // How many unanswered bookings, and how many places in line, a department can have.
     public const LIMIT = 5;
 
+    public const MESSAGES = [
+        'venue_id.required' => 'Choose a venue.',
+        'event_date.required' => 'Choose a date.',
+        'end_date.after_or_equal' => 'The end date can\'t be before the start date.',
+        'event_time.required' => 'Enter the start time.',
+        'end_time.required' => 'Enter the end time.',
+        'end_time.after' => 'The end time must be after the start time.',
+    ];
+
+    // What a booking's place, dates and times have to be.
+    public static function slotRules(array $slot): array
+    {
+        $oneDay = blank($slot['end_date'] ?? null) || $slot['end_date'] === ($slot['event_date'] ?? null);
+
+        return [
+            'venue_id' => ['required', 'integer', 'exists:venues,id'],
+            'venue_details' => ['nullable', 'string', 'max:255'],
+            'event_date' => ['required', 'date_format:Y-m-d'],
+            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:event_date'],
+            'event_time' => ['required', 'date_format:H:i'],
+            'end_time' => ['required', 'date_format:H:i', Rule::when($oneDay, 'after:event_time')],
+        ];
+    }
+
+    public static function refusePast(array $slot): void
+    {
+        if (Event::startsAt($slot['event_date'], $slot['event_time'])->isPast()) {
+            throw ValidationException::withMessages(['event_date' => 'Choose a date and time that hasn\'t passed.']);
+        }
+    }
+
     /**
      * Saves a pencil booking. When the slot is taken it's refused with who has
      * it, or joins the waitlist if that was asked for.
      */
     public static function send(User $user, array $slot, bool $waitlist): Booking
     {
-        $booking = new Booking([...$slot, 'user_id' => $user->id, 'department_id' => $user->department_id, 'status' => 'pencil']);
+        $booking = self::draft($user, $slot);
 
         return VenueSlots::reserve($booking->venue_id, function () use ($booking, $waitlist) {
-            self::refuseIfOwn($booking);
-            $taken = VenueSlots::conflicts($booking->asEvent());
+            $taken = self::check($booking, $waitlist);
             if (! $waitlist) {
                 self::stopIfTaken($taken);
             }
-            $booking->status = $taken->isEmpty() ? 'pencil' : 'waitlisted';
-            self::refuseIfTooMany($booking);
             $booking->save();
 
             if ($booking->status === 'pencil') {
@@ -44,6 +74,33 @@ class Bookings
 
             return $booking;
         });
+    }
+
+    /**
+     * What holds the slot now, without saving anything. Stops for the same
+     * reasons sending would.
+     */
+    public static function tryOut(User $user, array $slot): Collection
+    {
+        return self::check(self::draft($user, $slot), true);
+    }
+
+    private static function draft(User $user, array $slot): Booking
+    {
+        return new Booking([...$slot, 'user_id' => $user->id, 'department_id' => $user->department_id, 'status' => 'pencil']);
+    }
+
+    // A taken slot makes it a place in line, and each has its own limit.
+    private static function check(Booking $booking, bool $waitlist): Collection
+    {
+        self::refuseIfOwn($booking);
+        $taken = VenueSlots::conflicts($booking->asEvent());
+        if ($taken->isEmpty() || $waitlist) {
+            $booking->status = $taken->isEmpty() ? 'pencil' : 'waitlisted';
+            self::refuseIfTooMany($booking);
+        }
+
+        return $taken;
     }
 
     /**

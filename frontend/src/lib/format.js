@@ -1,4 +1,4 @@
-import { parseDate as parseDay } from './dates'
+import { parseDate as parseDay } from './dates.js'
 
 export function formatTime(time24) {
   if (!time24) return ''

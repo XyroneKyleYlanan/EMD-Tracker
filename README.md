@@ -27,6 +27,7 @@ A web application for event planning and task management with rule-based event r
 5. **No Double Bookings** — Two events or bookings can never hold the same venue and time, even when two people save at the same moment
 6. **Add to Google Calendar** — One click opens Google Calendar with the event filled in. An event over several days repeats its hours each day
 7. **Online Booking** — Other departments see a venue's free hours and book it themselves. A booking is penciled in until the EMD approves it, and a waitlist takes over when a slot is freed
+8. **Assistant** — A chat on every page that answers from the live schedule: events, free days and times, bookings, your own tasks, and how to use the system. Tell it to book, and it prepares the booking for you to check and send. It sees only what your own account can see
 
 **Safe to use:** "Forgot password" by email, a question before anything important (adding, changing or deleting an event, sending a booking, logging out), and a warning before a half-filled form is closed.
 
@@ -269,6 +270,16 @@ The design is in [`docs/revisions/going-online-design.md`](docs/revisions/going-
 php artisan app:check-online --env=online
 ```
 
+## The Assistant
+
+The chat uses retrieval-augmented generation (RAG): for every question the server looks up the facts in the database, as the person who asked, and an AI service writes the answer from them. How it works and what is sent is in [`docs/revisions/chatbot-design.md`](docs/revisions/chatbot-design.md).
+
+It needs a free Google Gemini key: make one at [Google AI Studio](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY` in `backend/.env`. Without a key everything else still works.
+
+- **What it knows:** the lookups are in `backend/app/Ai/Tools`, and the guide it reads is in `backend/resources/assistant`. When a page changes, change the guide too.
+- **Free plan:** Google may read what it's sent. Use it with sample data, and move to a paid plan (same setting, no new code) before the real schedule goes online.
+- **Other settings:** `AI_DAILY_QUESTIONS` (30 per person), `AI_MODEL`, and `AI_PROVIDER` for another AI service.
+
 ## Running the Tests
 
 ```bash
@@ -276,7 +287,7 @@ cd C:\laragon\www\EMDTracker\backend
 php artisan test
 ```
 
-The tests use a temporary in-memory database, so they never touch your demo data. The 188 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, forgotten passwords, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
+The tests use a temporary in-memory database, so they never touch your demo data. The 229 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, the assistant, forgotten passwords, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
 
 ---
 
@@ -293,6 +304,7 @@ C:\laragon\www\EMDTracker\
 ├── office/                   Office mode for the EMD's laptop: setup, launcher, install guide (INSTALL.md)
 ├── backend/                  Laravel app
 │   ├── app/
+│   │   ├── Ai/                      The assistant and its lookups
 │   │   ├── Http/Controllers/Api/   API endpoints
 │   │   ├── Http/Middleware/         Roles, JSON, finished events, daily backup
 │   │   ├── Models/                  Eloquent models

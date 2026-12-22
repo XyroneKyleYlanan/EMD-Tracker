@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\User;
 use App\Services\ScheduleExport;
 use App\Services\VenueClashes;
+use App\Services\VenueSlots;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -82,7 +83,7 @@ class ScheduleController extends Controller
             ->whereYear('event_date', $year)->orderBy('event_date')->orderBy('event_time')->get()
             ->map(fn (Booking $b) => [
                 'id' => "b{$b->id}",
-                'name' => $user->isDepartment() && $user->department_id !== $b->department_id ? null : $b->name,
+                'name' => VenueSlots::nameFor($user, $b->asEvent()),
                 'department' => $b->department->label(),
                 'event_date' => $b->event_date->toDateString(),
                 'end_date' => $b->end_date?->toDateString(),

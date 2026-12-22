@@ -50,12 +50,12 @@ function initialForm(event) {
 }
 
 // Mount this only while it's open (parents render it conditionally), so every
-// opening starts from the event it was given.
-export default function EventFormDialog({ event, onClose, onSaved }) {
-  const [form, setForm] = useState(() => initialForm(event))
+// opening starts from the event it was given. A new one can start filled in.
+export default function EventFormDialog({ event, start, onClose, onSaved }) {
+  const [form, setForm] = useState(() => initialForm(event ?? start))
   // Most events are one day, so "Until" only shows when it's needed, and
   // unticking it really clears the end date.
-  const [multiDay, setMultiDay] = useState(() => !!event?.end_date && event.end_date !== event.event_date)
+  const [multiDay, setMultiDay] = useState(() => !!form.end_date && form.end_date !== form.event_date)
   const [venues, setVenues] = useState([])
   const [buildings, setBuildings] = useState([])
   const [newVenue, setNewVenue] = useState({ name: '', building_id: '' })

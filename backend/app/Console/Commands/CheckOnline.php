@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Ai\Assistant;
 use App\Models\User;
 use App\Services\Emails;
 use Illuminate\Console\Command;
@@ -41,6 +42,7 @@ class CheckOnline extends Command
             'Backups are kept online' => fn () => config('backup.disk') ? null : 'Set BACKUP_DISK=s3.',
             'The nightly run has a secret' => fn () => strlen((string) config('backup.secret')) >= 16 ? null : 'Set CRON_SECRET to at least 16 random characters.',
             'Emails can be sent' => $this->emails(...),
+            'The assistant has a working key' => $this->assistant(...),
         ] as $check => $problem) {
             try {
                 $problem = $problem();
@@ -110,6 +112,22 @@ class CheckOnline extends Command
         } finally {
             Storage::delete($file);
         }
+    }
+
+    // Asks Google about the model, which doesn't use up a question.
+    private function assistant(): ?string
+    {
+        $service = config('ai.providers.'.Assistant::services()[0]);
+        if (! $service['key']) {
+            return $service['driver'] === 'gemini' ? 'Set GEMINI_API_KEY.' : 'Set the key of the AI service.';
+        }
+        if ($service['driver'] !== 'gemini') {
+            return null;
+        }
+        $answer = Http::withHeader('x-goog-api-key', $service['key'])
+            ->get("https://generativelanguage.googleapis.com/v1beta/models/{$service['models']['text']['default']}");
+
+        return $answer->successful() ? null : 'Google refused it: '.($answer->json('error.message') ?? "error {$answer->status()}");
     }
 
     private function emails(): ?string

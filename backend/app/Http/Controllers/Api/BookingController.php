@@ -14,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Departments book venues here, and the EMD answers. The rules are in the
@@ -45,9 +44,9 @@ class BookingController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
             'waitlist' => ['sometimes', 'boolean'],
-            ...$this->slotRules($request),
-        ], $this->messages());
-        $this->refusePast($data);
+            ...Bookings::slotRules($request->all()),
+        ], Bookings::MESSAGES);
+        Bookings::refusePast($data);
 
         $booking = Bookings::send($request->user(), collect($data)->except('waitlist')->all(), $request->boolean('waitlist'));
 
@@ -61,9 +60,9 @@ class BookingController extends Controller
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
-            ...$this->slotRules($request),
-        ], $this->messages());
-        $this->refusePast($data);
+            ...Bookings::slotRules($request->all()),
+        ], Bookings::MESSAGES);
+        Bookings::refusePast($data);
 
         return $this->answer(Bookings::change($booking, $request->user(), $data), $request, 201);
     }
@@ -109,16 +108,8 @@ class BookingController extends Controller
         $from = Carbon::createFromFormat('!Y-m', $data['month']);
         $to = $from->copy()->endOfMonth();
 
-        // Departments see who pencil booked a time, but not what for, unless it's their own.
-        $user = $request->user();
-        $name = fn (Event $slot) => match (true) {
-            $slot->exists => $slot->name,
-            ! $user->isDepartment(), $user->department_id === $slot->booked_for => $slot->title,
-            default => null,
-        };
-
         $days = [];
-        foreach ($this->holding($data['venue_id'], $from, $to)->sortBy('event_time') as $slot) {
+        foreach (VenueSlots::held($from, $to, $data['venue_id'])->sortBy('event_time') as $slot) {
             $last = ($slot->end_date ?? $slot->event_date)->min($to);
             for ($day = $slot->event_date->max($from)->copy(); $day->lte($last); $day->addDay()) {
                 $days[$day->toDateString()][] = [
@@ -126,57 +117,13 @@ class BookingController extends Controller
                     'to' => substr((string) $slot->end_time, 0, 5) ?: null,
                     'room' => $slot->venue_details,
                     'department' => $slot->department,
-                    'name' => $name($slot),
+                    'name' => VenueSlots::nameFor($request->user(), $slot),
                     'pencil' => ! $slot->exists,
                 ];
             }
         }
 
         return response()->json(['days' => (object) $days]);
-    }
-
-    // Every event and pencil booking at a venue between two dates, as events.
-    private function holding(int $venueId, Carbon $from, Carbon $to): Collection
-    {
-        $between = fn ($query) => $query->where('venue_id', $venueId)
-            ->whereDate('event_date', '<=', $to)
-            ->where(fn ($q) => $q->whereDate('end_date', '>=', $from)->orWhere(fn ($one) => $one->whereNull('end_date')->whereDate('event_date', '>=', $from)));
-
-        return $between(Event::query())->where('status', '!=', 'cancelled')->get()
-            ->concat($between(Booking::with(['department', 'venue']))->status('pencil')->get()->map->asEvent());
-    }
-
-    private function slotRules(Request $request): array
-    {
-        $oneDay = ! $request->filled('end_date') || $request->input('end_date') === $request->input('event_date');
-
-        return [
-            'venue_id' => ['required', 'integer', 'exists:venues,id'],
-            'venue_details' => ['nullable', 'string', 'max:255'],
-            'event_date' => ['required', 'date_format:Y-m-d'],
-            'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:event_date'],
-            'event_time' => ['required', 'date_format:H:i'],
-            'end_time' => ['required', 'date_format:H:i', Rule::when($oneDay, 'after:event_time')],
-        ];
-    }
-
-    private function messages(): array
-    {
-        return [
-            'venue_id.required' => 'Choose a venue.',
-            'event_date.required' => 'Choose a date.',
-            'end_date.after_or_equal' => 'The end date can\'t be before the start date.',
-            'event_time.required' => 'Enter the start time.',
-            'end_time.required' => 'Enter the end time.',
-            'end_time.after' => 'The end time must be after the start time.',
-        ];
-    }
-
-    private function refusePast(array $slot): void
-    {
-        if (Event::startsAt($slot['event_date'], $slot['event_time'])->isPast()) {
-            throw ValidationException::withMessages(['event_date' => 'Choose a date and time that hasn\'t passed.']);
-        }
     }
 
     private function own(Booking $booking, Request $request): void

@@ -1,0 +1,9 @@
+## Answering bookings: the Bookings page
+- "To approve" lists new bookings. "Approve" puts it on the Schedule. "Decline" asks for a reason, which the department sees.
+- "Waitlist" lists departments waiting for a taken slot. "Give the slot" gives it to someone else in line.
+- "Answered" is the history.
+
+## Preparing events
+- In an event's panel: "+ Add task" (owner, due date, priority), "+ Upload file", and "Download report" (PDF).
+- The Schedule page has "Export" (Excel or CSV). It exports the rows shown after filtering.
+- The Analytics page has counts, the busiest venues and readiness.

@@ -47,5 +47,13 @@ class AppServiceProvider extends ServiceProvider
 
         // Bookings send emails too. Far more than a person needs.
         RateLimiter::for('booking', fn (Request $request) => Limit::perMinute(30)->by($request->user()->id)->response($tooMany));
+
+        // The AI service's free questions are shared by everyone, so nobody can use them all.
+        RateLimiter::for('assistant', fn (Request $request) => [
+            Limit::perMinute(10)->by("minute:{$request->user()->id}")->response($tooMany),
+            Limit::perDay(config('ai.daily_questions'))->by("day:{$request->user()->id}")->response(fn (Request $request, array $headers) => response()->json([
+                'message' => 'You\'ve asked '.config('ai.daily_questions').' questions today, which is the limit. Try again tomorrow.',
+            ], 429, $headers)),
+        ]);
     }
 }

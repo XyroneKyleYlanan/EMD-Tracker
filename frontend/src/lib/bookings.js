@@ -1,5 +1,5 @@
-import { parseDate } from './dates'
-import { formatDateRange, formatDateShort, formatTimeRange } from './format'
+import { parseDate } from './dates.js'
+import { formatDateRange, formatDateShort, formatTimeRange } from './format.js'
 
 // ["Wed, Jan 20, 2027", "8:00 AM – 5:00 PM · University Hall"]
 export function slotLines(slot) {

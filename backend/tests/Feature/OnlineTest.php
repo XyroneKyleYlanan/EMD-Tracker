@@ -258,7 +258,13 @@ class OnlineTest extends TestCase
             'app.debug' => false, 'app.frontend_url' => 'https://emd.example', 'mail.default' => 'array', 'mail.from.address' => 'emd@neu.edu.ph',
             'filesystems.default' => 's3',
         ]);
-        Http::fake(['*' => fn ($request) => Http::response('', str_contains($request->url(), 'expiration=') ? 200 : 403)]);
+        config(['ai.providers.gemini.key' => 'a-key']);
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => fn ($request) => $request->hasHeader('x-goog-api-key', 'a-key')
+                ? Http::response(['name' => 'models/gemini-3.5-flash-lite'])
+                : Http::response(['error' => ['message' => 'API key not valid.']], 400),
+            '*' => fn ($request) => Http::response('', str_contains($request->url(), 'expiration=') ? 200 : 403),
+        ]);
         User::factory()->admin()->create(['email' => 'head@neu.edu.ph', 'password' => Hash::make('a-real-password')]);
         $this->artisan('app:check-online')->expectsOutputToContain('Ready')->assertSuccessful();
 
@@ -272,7 +278,7 @@ class OnlineTest extends TestCase
         $this->artisan('app:check-online')->expectsOutputToContain('maria@emd.test')->assertFailed();
         $fake->delete();
 
-        foreach ([['app.debug' => true], ['app.frontend_url' => 'http://localhost'], ['mail.default' => 'log'], ['filesystems.default' => 'local'], ['backup.disk' => null], ['backup.secret' => 'short']] as $wrong) {
+        foreach ([['app.debug' => true], ['app.frontend_url' => 'http://localhost'], ['mail.default' => 'log'], ['filesystems.default' => 'local'], ['backup.disk' => null], ['backup.secret' => 'short'], ['ai.providers.gemini.key' => null], ['ai.providers.gemini.key' => 'mistyped']] as $wrong) {
             $right = array_map(fn ($key) => config($key), array_combine(array_keys($wrong), array_keys($wrong)));
             config($wrong);
             $this->artisan('app:check-online')->assertFailed();

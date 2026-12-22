@@ -127,9 +127,9 @@ class VenueClashes
         return mb_strtolower(trim(preg_replace('/\s+/', ' ', (string) $text)));
     }
 
-    // Daily hours in minutes. No time, or hours that run past midnight, count as
+    // Daily hours in minutes from midnight. No time, or hours that run past midnight, count as
     // all day; no end time runs to the end of the day.
-    private static function hours(Event $event): array
+    public static function hours(Event $event): array
     {
         if (! $event->event_time) {
             return self::ALL_DAY;

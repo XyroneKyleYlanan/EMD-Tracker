@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/auth'
 import { useConfirm } from '../contexts/confirm'
+import Assistant from './Assistant'
 import ChangePasswordDialog from './ChangePasswordDialog'
 import ErrorBoundary from './ErrorBoundary'
 import {
@@ -61,6 +62,7 @@ export default function AppLayout() {
   const phoneItems = items.filter((item) => !item.inMenu)
   const [menuOpen, setMenuOpen] = useState(false)
   const [pwOpen, setPwOpen] = useState(false)
+  const [saved, setSaved] = useState(0)
   const menuRef = useRef(null)
   const confirm = useConfirm()
 
@@ -82,7 +84,7 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-20">
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-20 md:z-[25]">
         <div className="px-4 md:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img src={`${import.meta.env.BASE_URL}neu-logo.png`} alt="NEU" className="w-10 h-10 object-contain" />
@@ -169,9 +171,10 @@ export default function AppLayout() {
         {/* The footer sits in this column, not below the sidebar, so the sidebar
             keeps its full height at the bottom of long pages. */}
         <div className="flex-1 min-w-0 flex flex-col">
-          <main className="flex-1 p-4 md:p-8 pb-24 md:pb-8">
-            {/* A crashed page keeps the menu usable; going to another page starts fresh. */}
-            <ErrorBoundary key={pathname}>
+          <main className="flex-1 p-4 md:p-8 pb-36 md:pb-8">
+            {/* A crashed page keeps the menu usable; going to another page starts
+                fresh, and so does a booking sent from the assistant. */}
+            <ErrorBoundary key={`${pathname} ${saved}`}>
               <Outlet />
             </ErrorBoundary>
           </main>
@@ -207,6 +210,7 @@ export default function AppLayout() {
         </div>
       </nav>
 
+      <Assistant onSaved={() => setSaved((n) => n + 1)} />
       {pwOpen && <ChangePasswordDialog open onClose={() => setPwOpen(false)} />}
     </div>
   )
