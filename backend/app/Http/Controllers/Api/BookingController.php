@@ -163,6 +163,11 @@ class BookingController extends Controller
             'behind' => $waits ? VenueSlots::conflicts($booking->asEvent())->map(VenueClashes::summary(...)) : [],
             // Who else wants the slot is only the EMD's to know.
             'waiting' => $holds && ! $user->isDepartment() ? $line->pluck('department') : [],
+            // What else is on in that building, to look at before approving.
+            'nearby' => $booking->status === 'pencil' && ! $user->isDepartment()
+                ? VenueSlots::nearby($booking->asEvent(), $booking->changes_event_id)->map(fn (Event $other) => [
+                    'name' => VenueSlots::nameFor($user, $other), 'department' => $other->department, 'pencil' => ! $other->exists, ...$this->slot($other),
+                ]) : [],
             // The approved event this asks to move, and where it is now.
             'changes' => $booking->changes ? ['event_id' => $booking->changes_event_id, ...$this->slot($booking->changes)] : null,
         ];

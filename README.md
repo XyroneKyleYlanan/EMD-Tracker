@@ -288,7 +288,7 @@ cd C:\laragon\www\EMDTracker\backend
 php artisan test
 ```
 
-The tests use a temporary in-memory database, so they never touch your demo data. The 273 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, the assistant, forgotten passwords, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
+The tests use a temporary in-memory database, so they never touch your demo data. The 274 tests cover the readiness rules, event statuses, double bookings, online booking and its waitlist and emails, the assistant, forgotten passwords, roles and access, the completed-event lock, backups, the schedule import and export, documents and PDF reports.
 
 ---
 

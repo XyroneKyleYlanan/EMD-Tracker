@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
+use App\Models\Building;
 use App\Models\Department;
 use App\Models\Event;
 use App\Models\User;
@@ -465,6 +466,42 @@ class BookingTest extends TestCase
         $event = $this->getJson('/api/events/'.$booking->fresh()->event_id)->assertOk();
         $this->assertSame(['CED', 'CON'], array_column($event->json('event.waitlist'), 'department'));
         $this->assertSame($this->cas->name, $event->json('event.booked_by'));
+    }
+
+    public function test_the_emd_sees_what_else_is_on_nearby_before_approving(): void
+    {
+        $main = Building::create(['name' => 'Main', 'color' => '#B6D7A8']);
+        $building = Venue::create(['name' => 'Main Building', 'building_id' => $main->id]);
+        $floor = Venue::create(['name' => '2nd Floor Lobby', 'building_id' => $main->id]);
+        $at = fn (Venue $venue, ?string $room, string $from, string $to) => ['venue_id' => $venue->id, 'venue_details' => $room, 'event_time' => $from, 'end_time' => $to];
+        $lobby = $this->booked($this->ced, ['name' => 'PTCA Conference', ...$at($building, 'lobby', '14:00', '16:00')]);
+        $upstairs = $this->booked($this->con, ['name' => 'Oath-Taking', ...$at($floor, null, '16:30', '18:00')]);
+        $this->act($this->officer, $upstairs, 'approve')->assertOk();
+        // Another time, another day and another building are not nearby.
+        $this->booked($this->ced, $at($building, 'gym', '08:00', '15:00'));
+        $this->booked($this->con, ['event_date' => today()->addDays(21)->toDateString(), ...$at($building, 'lobby', '15:00', '17:00')]);
+        $this->booked($this->con, $at($this->hall, null, '15:00', '17:00'));
+        $forum = $this->booked($this->cas, ['name' => 'Forum', ...$at($building, 'lobby area', '15:00', '17:00')]);
+
+        $nearby = function (User $user, ?int $id = null) use ($forum) {
+            Sanctum::actingAs($user);
+            $rows = collect($this->getJson('/api/bookings')->assertOk()->json('bookings'));
+
+            return array_map(fn (array $other) => [$other['name'], $other['department'], $other['location'], $other['pencil']], $rows->firstWhere('id', $id ?? $forum->id)['nearby']);
+        };
+        $this->assertSame([
+            ['PTCA Conference', 'CED', 'Main Building lobby', true],
+            ['Oath-Taking', 'CON', '2nd Floor Lobby', false],
+        ], $nearby($this->officer));
+        $this->assertSame([], $nearby($this->cas), 'what others plan is not for departments');
+
+        // It informs, it doesn't block.
+        $this->act($this->officer, $forum, 'approve')->assertOk();
+        $this->assertSame([], $nearby($this->officer), 'nothing left to decide');
+
+        // Moving an event: its own old slot isn't something else.
+        $change = $this->act($this->cas, $forum, 'change', $at($building, 'lobby area', '15:30', '17:00') + ['event_date' => $this->date])->assertCreated()->json('booking.id');
+        $this->assertSame(['PTCA Conference', 'Oath-Taking'], array_column($nearby($this->officer, $change), 0));
     }
 
     public function test_departments_can_check_a_slot_without_seeing_plans(): void

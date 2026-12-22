@@ -188,7 +188,7 @@ Every event moves through one lifecycle, shown with the same badges on every pag
 
 **No double bookings:** two bookings clash when they're at the same venue and room (or one takes the whole venue), on overlapping days, at overlapping times (no time means all day). Rooms are compared by their numbers, so "rm 101" and "Room 101" are the same, and "Rooms 504-507" has Room 505 in it. The form says a slot is taken while it's being chosen, and the server refuses to save one. The check and the save happen while the venue is locked, so two people saving at the same moment can't both get it. Cancelled events don't count; older overlaps stay marked "Overlap" until someone moves one. Key files: `VenueClashes.php` (the rule) and `VenueSlots.php` (refusing it).
 
-**Online booking:** a department's booking is penciled in and holds its slot until an Admin or Officer answers. If the slot is taken, the department can join a waitlist. Whenever a slot is freed, the first in line whose hours fit gets it, in the same step, and the EMD still approves it. Key file: `Bookings.php`.
+**Online booking:** a department's booking is penciled in and holds its slot until an Admin or Officer answers. If the slot is taken, the department can join a waitlist. Whenever a slot is freed, the first in line whose hours fit gets it, in the same step, and the EMD still approves it. Before approving, the EMD sees what else is on in the same building at that time. That never blocks: NEU has hundreds of rooms, typed by hand, so the system refuses the clear clashes and the EMD decides the rest. Key file: `Bookings.php`.
 
 Only upcoming, completed and cancelled are stored; "ongoing" is worked out from the date and time, so it can never be out of date. Every event is also **Internal** (an NEU event) or **External** (an outside organizer), shown in its own column on the Schedule. Key files: `Event.php`, `EventController.php`, `EventBadges.jsx`, `EventFormDialog.jsx`.
 
@@ -257,7 +257,7 @@ Capstone 1 and the Capstone 2 defense followed the first rules: no outside servi
 
 - **18 database tables**: 9 of our own and 9 that Laravel uses
 - **61 API routes**
-- **273 automated tests** (`php artisan test`), plus 16 for the website (`npm test`)
+- **274 automated tests** (`php artisan test`), plus 16 for the website (`npm test`)
 - **4 user roles**: Administrator, Officer, Staff and Department
 - **About 100 lines** of readiness rules, including the reason shown with each result
 - **10 demo users** + about **330 made-up events** + **18 demo tasks** in the seeder

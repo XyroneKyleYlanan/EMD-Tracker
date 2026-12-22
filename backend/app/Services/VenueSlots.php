@@ -65,15 +65,31 @@ class VenueSlots
 
     /**
      * Every event and pencil booking on the calendar between two dates, as
-     * events: at one venue, or at all of them.
+     * events: at one venue, at several, or at all of them.
      */
-    public static function held(Carbon $from, Carbon $to, ?int $venueId = null): Collection
+    public static function held(Carbon $from, Carbon $to, int|array|null $venues = null): Collection
     {
         $range = new Event(['event_date' => $from, 'end_date' => $to]);
-        $between = fn ($query) => $query->when($venueId, fn ($q) => $q->where('venue_id', $venueId))->tap(fn ($q) => VenueClashes::sameDays($q, $range));
+        $between = fn ($query) => $query->when($venues, fn ($q) => $q->whereIn('venue_id', (array) $venues))->tap(fn ($q) => VenueClashes::sameDays($q, $range));
 
         return $between(Event::with('venue'))->where('status', '!=', 'cancelled')->get()
             ->concat($between(Booking::with(['department', 'venue']))->status('pencil')->get()->map->asEvent());
+    }
+
+    /**
+     * What else is on in the same building at that time. It never blocks: rooms
+     * are typed by hand, so the EMD looks before approving. $ignore is the
+     * event a booking asks to move.
+     */
+    public static function nearby(Event $slot, ?int $ignore = null): Collection
+    {
+        $building = $slot->venue?->building_id;
+
+        return self::held($slot->event_date, $slot->end_date ?? $slot->event_date, $building ? Venue::where('building_id', $building)->pluck('id')->all() : [$slot->venue_id])
+            ->filter(fn (Event $other) => VenueClashes::sameTime($slot, $other)
+                && ($other->exists ? $other->id !== $ignore : $other->booking_id !== $slot->booking_id))
+            ->sortBy(fn (Event $other) => "{$other->event_date->toDateString()} {$other->event_time}")
+            ->values();
     }
 
     // Departments see who pencil booked a time, but not what for, unless it's their own.

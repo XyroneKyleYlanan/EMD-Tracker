@@ -27,6 +27,13 @@ class VenueClashes
         if ($a->status === 'cancelled' || $b->status === 'cancelled' || ! self::sameRoom($a->venue_details, $b->venue_details)) {
             return false;
         }
+
+        return self::sameTime($a, $b);
+    }
+
+    // On at least one of the same days, at overlapping times.
+    public static function sameTime(Event $a, Event $b): bool
+    {
         if ($a->event_date->gt($b->end_date ?? $b->event_date) || $b->event_date->gt($a->end_date ?? $a->event_date)) {
             return false;
         }
@@ -119,7 +126,7 @@ class VenueClashes
      * An empty room means the whole venue. Rooms with numbers are compared by
      * the numbers, however they're typed: "rm 101" is "101", and "504-507" has
      * 505 in it. "Bldg A 111" and "Bldg B 111" are two rooms.
-     * shortcut: places without a number have to be typed the same, until the EMD has a list of rooms to choose from.
+     * shortcut: places without a number have to be typed the same. The EMD sees what's nearby before approving.
      */
     private static function sameRoom(?string $a, ?string $b): bool
     {

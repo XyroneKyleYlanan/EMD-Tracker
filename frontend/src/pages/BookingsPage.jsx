@@ -52,6 +52,7 @@ export default function BookingsPage() {
   const approve = (booking) => act(booking, 'approve', {
     title: booking.changes ? 'Approve this change?' : 'Approve this booking?',
     details: [`${booking.name} · ${booking.department}`, ...slotLines(booking)],
+    message: booking.nearby.length > 0 && <Nearby slots={booking.nearby} />,
     action: 'Approve',
   }, booking.changes ? `"${booking.name}" moved to its new slot.` : `"${booking.name}" is now on the Schedule.`)
 
@@ -137,6 +138,23 @@ export default function BookingsPage() {
         />
       )}
     </div>
+  )
+}
+
+// What else is on in the same building. It never blocks: the EMD knows the rooms.
+function Nearby({ slots }) {
+  return (
+    <>
+      <span className="block font-medium text-gray-900">Also booked nearby at that time:</span>
+      <span className="block max-h-48 overflow-y-auto overscroll-contain text-xs">
+        {slots.map((slot, i) => (
+          <span key={i} className="block mt-2">
+            <span className="block text-gray-900">{[slot.name, slot.department, slot.pencil && 'Pencil booked'].filter(Boolean).join(' · ')}</span>
+            {slotText(slot)}
+          </span>
+        ))}
+      </span>
+    </>
   )
 }
 
