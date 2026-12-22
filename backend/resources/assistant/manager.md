@@ -1,6 +1,6 @@
 ## Answering bookings: the Bookings page
 - "To approve" lists new bookings. "Approve" puts it on the Schedule. "Decline" asks for a reason, which the department sees.
-- "Waitlist" lists departments waiting for a taken slot. "Give the slot" gives it to someone else in line.
+- "Waitlist" lists departments waiting for a taken slot, and what holds it. "Give the slot" gives it to someone else in line. "Decline" ends the wait, with a reason.
 - "Answered" is the history.
 
 ## Preparing events

@@ -52,7 +52,7 @@ A Department account belongs to one person and one department, so analytics can 
 
 ## The overlap rule
 
-The rule for what counts as an overlap stays the same as today (`VenueClashes`): same venue, same room (an empty room means the whole venue), overlapping days and hours. Back-to-back bookings are fine. No time means all day.
+The rule for what counts as an overlap stays the same as today (`VenueClashes`): same venue, same room (an empty room means the whole venue), overlapping days and hours. Rooms are compared by their numbers, however they're typed (since December 23). Back-to-back bookings are fine. No time means all day.
 
 What changes is that an overlap is now **refused**, not only shown as a warning.
 

@@ -96,7 +96,7 @@ export default function AnalyticsPage() {
         <div className={loading ? 'opacity-60' : ''}>
           <Highlights data={data} />
 
-          <SectionHeading title="Venues and departments" subtitle="Events per year, not counting cancelled ones." className="mt-10" />
+          <SectionHeading title="Venues and departments" subtitle={`Events per year, not counting cancelled ones.${!data.year && data.years.length > data.columns.length ? ` Total also counts the years before ${data.columns[0]}.` : ''}`} className="mt-10" />
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <CountList title="Bookings per venue" subtitle="Click a venue to see which departments booked it." items={data.venues} columns={data.columns} noun="venues" />
             <CountList
@@ -130,16 +130,18 @@ export default function AnalyticsPage() {
             <StatCard label="Average time to answer" value={duration(data.requests.answer_minutes)} accent="slate" />
           </section>
 
-          <SectionHeading title="Events" subtitle={`${count(data.schedule.total, 'event')} on the schedule ${data.year ? `in ${data.year}` : 'in total'}`} className="mt-10" />
-          <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <SectionHeading title="Events" subtitle={`Everything on the schedule${data.year ? ` in ${data.year}` : ''}, cancelled events too.`} className="mt-10" />
+          <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <StatCard label="Total" value={data.schedule.total} accent="slate" />
+            <StatCard label="Internal" value={data.schedule.total - data.schedule.external} accent="slate" />
+            <StatCard label="External" value={data.schedule.external} accent="slate" />
+            <StatCard label="Rescheduled" value={data.schedule.rescheduled} accent="slate" />
             {STATUSES.map((s) => (
               <StatCard key={s.key} label={s.label} value={data.schedule.status[s.key]} accent="slate" />
             ))}
-            <StatCard label="Rescheduled" value={data.schedule.rescheduled} accent="slate" />
-            <StatCard label="External" value={data.schedule.external} accent="slate" />
           </section>
           <p className="mt-2 text-xs text-gray-500">
-            The first four add up to all events. Rescheduled events moved to a new date, and external ones are for outside organizers. Both are also counted in the first four.
+            Internal + External = Total. Upcoming + Ongoing + Completed + Cancelled = Total. Rescheduled events moved to a new date and are already counted in the Total.
           </p>
 
           <SectionHeading title="EMD preparation" subtitle="Events the EMD prepares, and how ready they are." className="mt-10" />

@@ -12,7 +12,7 @@ import ReadinessBadge from '../components/ReadinessBadge'
 import Select from '../components/Select'
 import TimeInput from '../components/TimeInput'
 import { CheckIcon } from '../components/icons'
-import { slotLines, slotText } from '../lib/bookings'
+import { hasStarted, slotLines, slotText } from '../lib/bookings'
 import { addDays, today } from '../lib/dates'
 import { formatDateLong, formatTimeRange } from '../lib/format'
 import { venueChoices } from '../lib/options'
@@ -114,6 +114,8 @@ function BookingForm({ booking, venues }) {
   const taken = days[form.event_date] || []
 
   const complete = form.venue_id && form.event_date && form.event_time && form.end_time && (!multiDay || form.end_date)
+    // Times the server would refuse are never called free.
+    && (form.end_time > form.event_time || (multiDay && form.end_date > form.event_date)) && !hasStarted(form)
   const { clashes, checked, setClashes } = useClashes(complete ? {
     venue_id: form.venue_id,
     venue_details: form.venue_details.trim(),
@@ -187,7 +189,7 @@ function BookingForm({ booking, venues }) {
   }
 
   return (
-    <form onSubmit={submit} className="bg-white rounded-xl border border-gray-200 grid md:grid-cols-2 md:divide-x divide-gray-200">
+    <form onSubmit={submit} className="bg-white rounded-xl border border-gray-200 grid lg:grid-cols-2 lg:divide-x divide-gray-200">
       <div className="p-5 md:p-6 space-y-5">
         <Field label="Venue" htmlFor="book-venue" error={errors.venue_id?.[0]}>
           <Select id="book-venue" value={form.venue_id} onChange={set('venue_id')} options={venues} placeholder="Choose a venue" />
@@ -205,7 +207,7 @@ function BookingForm({ booking, venues }) {
         )}
       </div>
 
-      <div className="p-5 md:p-6 space-y-4 border-t border-gray-200 md:border-t-0 flex flex-col">
+      <div className="p-5 md:p-6 space-y-4 border-t border-gray-200 lg:border-t-0 flex flex-col">
         {!approved && (
           <Field label="Event name" htmlFor="book-name" error={errors.name?.[0]}>
             <input id="book-name" type="text" required maxLength={255} value={form.name} onChange={typed('name')} className={inputClass} />
@@ -256,20 +258,22 @@ function BookingForm({ booking, venues }) {
         />
         {errors._ && <div role="alert" className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-sm text-rose-800">{errors._[0]}</div>}
 
-        <div className="flex items-center justify-end gap-2 pt-2 !mt-auto">
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 !mt-auto">
           {checked && !isTaken && !unchanged && (
-            <span role="status" className="mr-auto inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+            <span role="status" className="mr-auto inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-emerald-700">
               <CheckIcon width={15} height={15} /> Free at that time
             </span>
           )}
-          <Link to="/department" className="text-sm text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg transition">Cancel</Link>
-          <button
-            type="submit"
-            disabled={sending || unchanged || (isTaken && !!booking)}
-            className="text-sm bg-neu-green hover:bg-neu-green-dark text-white px-4 py-2 rounded-lg font-medium transition disabled:opacity-60"
-          >
-            {sending ? 'Sending...' : approved ? 'Ask for this change' : booking ? 'Save changes' : isTaken ? 'Join the waitlist' : 'Send booking'}
-          </button>
+          <div className="flex items-center gap-2">
+            <Link to="/department" className="text-sm text-gray-600 hover:bg-gray-100 px-3 py-2 rounded-lg transition">Cancel</Link>
+            <button
+              type="submit"
+              disabled={sending || unchanged || (isTaken && !!booking)}
+              className="text-sm bg-neu-green hover:bg-neu-green-dark text-white px-4 py-2 rounded-lg font-medium transition disabled:opacity-60"
+            >
+              {sending ? 'Sending...' : approved ? 'Ask for this change' : booking ? 'Save changes' : isTaken ? 'Join the waitlist' : 'Send booking'}
+            </button>
+          </div>
         </div>
       </div>
     </form>

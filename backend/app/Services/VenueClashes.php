@@ -115,10 +115,34 @@ class VenueClashes
         ];
     }
 
-    // An empty room means the whole venue; otherwise the same room text (ignoring case and spaces).
+    /**
+     * An empty room means the whole venue. Rooms with numbers are compared by
+     * the numbers, however they're typed: "rm 101" is "101", and "504-507" has
+     * 505 in it. "Bldg A 111" and "Bldg B 111" are two rooms.
+     * shortcut: places without a number have to be typed the same, until the EMD has a list of rooms to choose from.
+     */
     private static function sameRoom(?string $a, ?string $b): bool
     {
-        return self::room($a) === '' || self::room($b) === '' || self::room($a) === self::room($b);
+        [$a, $b] = array_map(fn (?string $text) => self::room(TextTidy::room(str_replace('–', '-', (string) $text))), [$a, $b]);
+        if ($a === '' || $b === '' || $a === $b) {
+            return true;
+        }
+        [$buildingA, $buildingB] = array_map(fn (string $text) => preg_match('/\b(?:bldg|building)\.? ([a-z])\b/', $text, $match) ? $match[1] : null, [$a, $b]);
+
+        return (! $buildingA || ! $buildingB || $buildingA === $buildingB)
+            && array_intersect(self::roomNumbers($a), self::roomNumbers($b)) !== [];
+    }
+
+    // "rooms 308, 401-403" => [308, 401, 402, 403]. "2nd floor" isn't a room number.
+    private static function roomNumbers(string $room): array
+    {
+        preg_match_all('/\b(\d+)(?:-(\d+))?\b/', $room, $found, PREG_SET_ORDER);
+
+        return array_merge(...array_map(function (array $match) {
+            [$from, $to] = [(int) $match[1], (int) ($match[2] ?? $match[1])];
+
+            return $to >= $from && $to - $from < 100 ? range($from, $to) : [$from, $to];
+        }, $found));
     }
 
     // The same text whatever the capitals and spaces.

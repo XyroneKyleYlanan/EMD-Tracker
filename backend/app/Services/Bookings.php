@@ -28,7 +28,7 @@ class Bookings
         'end_date.after_or_equal' => 'The end date can\'t be before the start date.',
         'event_time.required' => 'Enter the start time.',
         'end_time.required' => 'Enter the end time.',
-        'end_time.after' => 'The end time must be after the start time.',
+        'end_time.after' => 'The end time must be after the start time. If it ends the next day, tick "Runs for several days".',
     ];
 
     // What a booking's place, dates and times have to be.

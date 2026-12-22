@@ -7,7 +7,7 @@ import LoadError from '../components/LoadError'
 import ReadinessBadge from '../components/ReadinessBadge'
 import ReasonDialog from '../components/ReasonDialog'
 import Tabs from '../components/Tabs'
-import { oldestFirst, placeText, slotLines, slotText } from '../lib/bookings'
+import { isPencil, oldestFirst, placeText, slotLines, slotText } from '../lib/bookings'
 import { formatDateTime } from '../lib/format'
 import { DECLINE_REASONS } from '../lib/options'
 
@@ -105,14 +105,12 @@ export default function BookingsPage() {
                 <ReadinessBadge readiness={booking.status} size="sm" />
               ) : canAnswer && (
                 <div className="flex items-center gap-2 flex-shrink-0">
+                  <button type="button" onClick={() => setDeclining(booking)} className="text-sm text-gray-600 hover:bg-gray-100 px-3 py-1.5 rounded-lg transition">Decline</button>
                   {tab === 'pencil' ? (
-                    <>
-                      <button type="button" onClick={() => setDeclining(booking)} className="text-sm text-gray-600 hover:bg-gray-100 px-3 py-1.5 rounded-lg transition">Decline</button>
-                      <button type="button" onClick={() => approve(booking)} className="text-sm bg-neu-green hover:bg-neu-green-dark text-white px-3.5 py-1.5 rounded-lg font-medium transition">Approve</button>
-                    </>
+                    <button type="button" onClick={() => approve(booking)} className="text-sm bg-neu-green hover:bg-neu-green-dark text-white px-3.5 py-1.5 rounded-lg font-medium transition">Approve</button>
                   ) : (
                     // An approved event has to be cancelled or moved first, so there's nothing to give yet.
-                    booking.behind.length > 0 && booking.behind.every((b) => String(b.id).startsWith('b')) && (
+                    booking.behind.length > 0 && booking.behind.every(isPencil) && (
                       <button type="button" onClick={() => choose(booking)} className="text-sm border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 px-3.5 py-1.5 rounded-lg font-medium transition">Give the slot</button>
                     )
                   )}

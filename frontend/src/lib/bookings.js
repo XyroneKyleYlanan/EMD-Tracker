@@ -27,11 +27,18 @@ export function ordinal(n) {
   return `${n}${tail}`
 }
 
-// "1st in line, behind Pencil booked by CAS"
+// "1st in line · Approved: Org Fair, University Hall, 9:00 AM – 4:00 PM"
 export function placeText({ place, behind }) {
-  const holders = behind.map((b) => b.name).join(', ')
-  return `${ordinal(place)} in line${holders ? ` · Taken now: ${holders}` : ''}`
+  const holders = behind.map((slot) => [
+    isPencil(slot) ? slot.name : `Approved: ${slot.name}`,
+    slot.location,
+    formatTimeRange(slot.event_time, slot.end_time) || 'all day',
+  ].join(', '))
+  return [`${ordinal(place)} in line`, ...holders].join(' · ')
 }
+
+// What holds a slot is a booking the EMD hasn't answered ("b7"), or an event (7).
+export const isPencil = (holder) => String(holder.id).startsWith('b')
 
 export function hasStarted(slot) {
   const start = parseDate(slot.event_date)

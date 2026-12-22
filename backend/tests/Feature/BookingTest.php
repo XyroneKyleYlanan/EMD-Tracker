@@ -94,6 +94,22 @@ class BookingTest extends TestCase
         $this->book($this->ced, ['event_time' => '17:00', 'end_time' => '19:00'])->assertCreated()->assertJsonPath('booking.status', 'pencil');
     }
 
+    public function test_a_room_typed_another_way_is_still_taken(): void
+    {
+        $this->booked($this->cas, ['venue_details' => 'rm 101']);
+
+        $this->book($this->ced, ['venue_details' => '101'])->assertStatus(409)->assertJsonPath('conflicts.0.name', 'Pencil booked by CAS');
+        $this->book($this->cas, ['venue_details' => 'Room 101'])->assertStatus(422);
+        $this->book($this->ced, ['venue_details' => 'Room 102'])->assertCreated()->assertJsonPath('booking.status', 'pencil');
+    }
+
+    public function test_an_end_after_midnight_says_what_to_do(): void
+    {
+        $this->book($this->cas, ['event_time' => '23:00', 'end_time' => '01:00'])
+            ->assertJsonPath('errors.end_time.0', 'The end time must be after the start time. If it ends the next day, tick "Runs for several days".');
+        $this->book($this->cas, ['event_time' => '23:00', 'end_time' => '01:00', 'end_date' => today()->addDays(21)->toDateString()])->assertCreated();
+    }
+
     public function test_what_a_booking_needs(): void
     {
         $this->book($this->cas, ['venue_id' => null])->assertJsonValidationErrors('venue_id');
@@ -276,6 +292,10 @@ class BookingTest extends TestCase
 
         $this->act($this->officer, $con, 'choose')->assertOk();
         $this->assertSame(['waitlisted', 'waitlisted', 'pencil'], [$cas->fresh()->status, $ced->fresh()->status, $con->fresh()->status]);
+
+        $this->act($this->officer, $ced, 'decline', ['reason' => 'No'])->assertOk();
+        $this->assertSame(['declined', 'pencil'], [$ced->fresh()->status, $con->fresh()->status], 'only the one in line is declined');
+        $ced = $this->waits($this->ced);
 
         // The one it replaced went back to its place: first.
         $this->act($this->con, $con, 'cancel')->assertOk();

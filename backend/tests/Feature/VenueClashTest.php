@@ -76,6 +76,44 @@ class VenueClashTest extends TestCase
         $this->assertFalse(VenueClashes::between($room, $this->booking(['venue_details' => 'Room 202'])), 'a different room is fine');
     }
 
+    // Two rooms as people type them, at the same venue and time.
+    public static function rooms(): array
+    {
+        return [
+            'short for room' => ['rm 101', 'Room 101', true],
+            'only the number' => ['rm 101', '101', true],
+            'no space' => ['RM101', 'Room 101', true],
+            'inside a range' => ['Rooms 504-507', 'Room 505', true],
+            'a range with a long dash, as the form shows it' => ['504–507', '507', true],
+            'one of several' => ['Rooms 505 & 506', 'Room 506', true],
+            'one of several, with "and"' => ['Room 502 and 504', '504', true],
+            'a list with a range' => ['Rooms 308, 401-410', 'Room 405', true],
+            'a room with a note' => ['Room 201 / Guidance', '201', true],
+            'the building is only named once' => ['Bldg A Room 111', '111', true],
+
+            'another room' => ['Room 101', 'Room 102', false],
+            'outside the range' => ['Rooms 504-507', 'Room 508', false],
+            'a longer number' => ['Room 1011', 'Room 101', false],
+            'rooms with letters' => ['Room 101A', 'Room 101B', false],
+            'the same number in another building' => ['Bldg A Room 111', 'Bldg B Room 111', false],
+            'a floor is not a room number' => ['2nd Floor Lobby', 'Room 2', false],
+            'two rooms on one floor' => ['5th Floor, Room 501', '5th Floor, Room 502', false],
+            'another floor' => ['4th Floor', '5th Floor', false],
+            'a very long range is only its ends' => ['1-999999999999', '500', false],
+            'a place and a room' => ['Lobby', 'Room 101', false],
+        ];
+    }
+
+    #[DataProvider('rooms')]
+    public function test_the_same_room_typed_differently(string $one, string $other, bool $clashes): void
+    {
+        $a = $this->booking(['venue_details' => $one]);
+        $b = $this->booking(['venue_details' => $other]);
+
+        $this->assertSame($clashes, VenueClashes::between($a, $b));
+        $this->assertSame($clashes, VenueClashes::between($b, $a), 'the rule works both ways');
+    }
+
     public function test_the_form_check_warns_before_saving_and_leaves_out_the_event_being_edited(): void
     {
         $seminar = $this->booking(['name' => 'Lecture Seminar']);

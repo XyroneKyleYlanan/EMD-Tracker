@@ -184,7 +184,7 @@ class EventController extends Controller
         ], [
             'venue_details.required' => 'Choose a venue, or type where the event is held.',
             'end_date.after_or_equal' => 'The end date can\'t be before the start date.',
-            'end_time.after' => 'The end time must be after the start time.',
+            'end_time.after' => Bookings::MESSAGES['end_time.after'],
         ]);
 
         // From the list, the department's own name is used; typed text means it isn't on the list.
