@@ -9,7 +9,7 @@
 
 ## My bookings: [Home](/department)
 - "Change" on a booking that isn't answered changes it right away. On an approved one it asks the EMD, and the event keeps its old slot until they agree.
-- "Cancel" gives up the slot. Cancelling an approved event needs a reason, and the next department in line gets the slot. "Leave" takes you off a waitlist.
+- "Cancel" gives up the slot right away: the EMD doesn't have to approve it. Cancelling an approved event needs a reason, and the next department in line gets the slot. "Leave" takes you off a waitlist.
 - A declined booking shows the reason there, under "Earlier".
 - "Add to Google Calendar" is on every approved booking.
 - [Schedule](/department/schedule) shows every event of the university.
