@@ -106,7 +106,7 @@ class Assistant implements Agent, Conversational, HasTools
             - PrepareBooking only shows a card. You can't send or save anything. Never say a booking is sent, saved or done: say it's ready to check on the card, and name the button to press. The website shows the card right below your answer, so never write it out or add code.
             - If the time is taken, say so and look up a free time close to it.
             TEXT
-            : '- This person can\'t book or add events, so say who can. You can still look up free times.';
+            : '- This person can\'t book or add events. Only the Admin adds events, and departments send their own bookings: say so. You can still look up free times.';
         $guide = collect(self::GUIDE[$this->user->role])->map(fn (string $part) => trim(file_get_contents(resource_path("assistant/{$part}.md"))))->join("\n\n");
 
         return <<<TEXT

@@ -21,7 +21,13 @@ class SearchSchedule extends Lookup
     // Words that say nothing about which event it is.
     private const SMALL = ['the', 'of', 'and', 'in', 'at', 'on', 'for', 'by', 'event', 'events', 'ang', 'ng', 'sa'];
 
+    // Bookings that never became events, so the schedule can't say if there are any.
+    private const NOT_HERE = ['declined', 'decline', 'rejected', 'expired'];
+
     private const READINESS = ['green' => 'On Track', 'yellow' => 'At Risk', 'red' => 'Critical'];
+
+    // The events that overlap another one, by id.
+    private array $clashes = [];
 
     public function description(): string
     {
@@ -31,7 +37,7 @@ class SearchSchedule extends Lookup
     public function schema(JsonSchema $schema): array
     {
         return [
-            'words' => $schema->string()->description('Words from the event\'s name, or a status such as "cancelled" or "Critical". Leave out to get everything in the dates.'),
+            'words' => $schema->string()->description('Words from the event\'s name, or a status such as "cancelled", "Critical" or "overlapping" (two events at the same venue and time). Leave out to get everything in the dates.'),
             'department' => $schema->string()->description('A department\'s short name, from the list of departments, for the events of that department.'),
             'venue' => $schema->string()->description('A venue\'s name, from the list of venues.'),
             'from' => $schema->string()->description('First day, YYYY-MM-DD. Leave out both dates to search from today on, or to find an event by its name or department on any date.'),
@@ -65,19 +71,25 @@ class SearchSchedule extends Lookup
         $from = $request->filled('from') ? Carbon::parse($request['from']) : ($everywhere || $totals ? Carbon::create(2000) : today()->min($to));
 
         [$found, $close] = $this->matching($between($from, $to), $words);
-        if ($found->isEmpty()) {
-            $next = $words->isEmpty() && $request->filled('to') && $to->gte(today())
-                ? $between($to->copy()->addDay(), Carbon::create(2100))->first()
-                : null;
-
-            return 'Nothing found.'.($next ? " The next one after that:\n{$this->lines(collect([$next]))[0]}" : '');
+        if (($close || $found->isEmpty()) && $words->intersect(self::NOT_HERE)->isNotEmpty()) {
+            return 'Declined and expired bookings are not on the schedule, so this can\'t say if there are any. Don\'t say there are none. '
+                .($this->user->isDepartment()
+                    ? 'They are on their Home page, under "Earlier".'
+                    : 'They are on the Bookings page, under "Answered". The Analytics page shows how many of a year\'s answered bookings were approved.');
         }
-        // Said here, because an AI forgets which dates it searched.
+        // Said here, because an AI forgets which dates it searched, and guesses the day of the week.
         $when = match (true) {
             $anyDate => $totals ? 'in all years' : 'from today on',
             $request->filled('to') => "from {$this->day($from)} to {$this->day($to)}",
             default => "from {$this->day($from)} on",
         };
+        if ($found->isEmpty()) {
+            $next = $words->isEmpty() && $request->filled('to') && $to->gte(today())
+                ? $between($to->copy()->addDay(), Carbon::create(2100))->first()
+                : null;
+
+            return 'Nothing found'.($anyDate ? '' : " {$when}").'.'.($next ? " The next one after that:\n{$this->lines(collect([$next]))[0]}" : '');
+        }
         $closest = $close ? 'No event has all of those words. The closest:' : null;
         if ($totals) {
             return implode("\n", array_filter([$closest, "{$found->count()} found {$when}{$this->unsure($found)}.", ...$this->totals($found)]));
@@ -99,8 +111,10 @@ class SearchSchedule extends Lookup
         $range = new Event(['event_date' => $from, 'end_date' => $to]);
         $in = fn ($query) => $query->when($venueId, fn ($q) => $q->where('venue_id', $venueId))->tap(fn ($q) => VenueClashes::sameDays($q, $range))->get();
 
-        return $in(Event::with(['venue', Event::READINESS_TASKS]))
-            ->concat($in(Booking::with(['department', 'venue'])->status('pencil'))->map->asEvent())
+        $events = $in(Event::with(['venue', Event::READINESS_TASKS]));
+        $this->clashes = VenueClashes::within($events);
+
+        return $events->concat($in(Booking::with(['department', 'venue'])->status('pencil'))->map->asEvent())
             ->sortBy(fn (Event $slot) => "{$slot->event_date->toDateString()} {$slot->event_time}")->values();
     }
 
@@ -207,6 +221,8 @@ class SearchSchedule extends Lookup
                 isset(self::READINESS[$slot->readiness]) ? 'readiness: '.self::READINESS[$slot->readiness].($slot->readiness_reason ? " ({$slot->readiness_reason})" : '') : null,
                 $slot->original_date ? "moved from {$this->day($slot->original_date)}" : null,
                 $slot->event_type === 'external' ? 'external' : null,
+                // Like the badge on the Schedule page: past ones can't be fixed.
+                $slot->status === 'upcoming' && isset($this->clashes[$slot->id]) ? 'overlapping' : null,
             ]),
         ]);
     }

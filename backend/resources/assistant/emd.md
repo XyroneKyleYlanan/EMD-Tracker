@@ -1,5 +1,6 @@
 ## Events
 - Click an event on Home, Events or the Schedule to open its panel: details, tasks, files and "Add to Google Calendar".
+- "Overlap" on the Schedule marks two events saved at the same venue and time. Type "overlap" in "Search" there to list them. The Admin moves or deletes one.
 - The Events page has a Calendar and a List, and can show only the events the EMD prepares.
 
 ## Readiness (only for events the EMD prepares)

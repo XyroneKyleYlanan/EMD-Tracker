@@ -257,7 +257,7 @@ Capstone 1 and the Capstone 2 defense followed the first rules: no outside servi
 
 - **18 database tables**: 9 of our own and 9 that Laravel uses
 - **61 API routes**
-- **275 automated tests** (`php artisan test`), plus 16 for the website (`npm test`)
+- **278 automated tests** (`php artisan test`), plus 16 for the website (`npm test`)
 - **4 user roles**: Administrator, Officer, Staff and Department
 - **About 100 lines** of readiness rules, including the reason shown with each result
 - **10 demo users** + about **330 made-up events** + **18 demo tasks** in the seeder

@@ -262,9 +262,36 @@ class AssistantTest extends TestCase
         $this->event('Foundation Week', '2027-01-15');
         $this->event('Sports Fest', '2027-02-10');
 
-        $this->assertSame("Nothing found. The next one after that:\nFri, Jan 15, 2027 | 8:00 AM – 12:00 PM | University Hall | Foundation Week (CAS) | upcoming", $this->look(new SearchSchedule($this->staff), ['from' => '2027-01-04', 'to' => '2027-01-10']));
-        $this->assertSame('Nothing found.', $this->look(new SearchSchedule($this->staff), ['from' => '2026-05-01', 'to' => '2026-05-31']), 'not for the past');
-        $this->assertSame('Nothing found.', $this->look(new SearchSchedule($this->staff), ['from' => '2027-03-01', 'to' => '2027-03-31']));
+        $this->assertSame("Nothing found from Mon, Jan 4, 2027 to Sun, Jan 10, 2027. The next one after that:\nFri, Jan 15, 2027 | 8:00 AM – 12:00 PM | University Hall | Foundation Week (CAS) | upcoming", $this->look(new SearchSchedule($this->staff), ['from' => '2027-01-04', 'to' => '2027-01-10']));
+        $this->assertSame('Nothing found from Fri, May 1, 2026 to Sun, May 31, 2026.', $this->look(new SearchSchedule($this->staff), ['from' => '2026-05-01', 'to' => '2026-05-31']), 'not for the past');
+        $this->assertSame('Nothing found from Mon, Mar 1, 2027 to Wed, Mar 31, 2027.', $this->look(new SearchSchedule($this->staff), ['from' => '2027-03-01', 'to' => '2027-03-31']));
+    }
+
+    public function test_overlapping_events_can_be_found_by_the_emd(): void
+    {
+        $search = new SearchSchedule($this->officer);
+        $this->event('PTCA Conference', '2027-01-15', ['venue_details' => 'rm 101']);
+        $this->event('Another Room', '2027-01-15', ['venue_details' => 'rm 102']);
+        $this->assertSame('Nothing found.', $this->look($search, ['words' => 'overlapping']));
+
+        $this->event('Org Fair', '2027-01-15', ['venue_details' => '101']);
+        $found = $this->look($search, ['words' => 'overlapping']);
+        $this->assertStringStartsWith('2 found', $found);
+        $this->assertStringNotContainsString('Another Room', $found);
+        $this->assertStringNotContainsString('overlapping', $this->look(new SearchSchedule($this->cas), ['from' => '2027-01-15']), 'for the EMD to fix');
+    }
+
+    public function test_the_schedule_never_says_that_nothing_was_declined(): void
+    {
+        $this->event('Foundation Week', '2027-01-15');
+        $this->booking($this->ced, 'Old Plan', '2027-01-22', ['status' => 'declined']);
+
+        foreach (['declined', 'CAS declined'] as $words) {
+            $this->assertStringContainsString('"Answered"', $this->look(new SearchSchedule($this->officer), ['words' => $words]));
+            $this->assertStringContainsString('Home page', $this->look(new SearchSchedule($this->ced), ['words' => $words]));
+        }
+        $this->event('Expired Medicine Drive', '2027-01-16');
+        $this->assertStringStartsWith('1 found', $this->look(new SearchSchedule($this->officer), ['words' => 'expired medicine']));
     }
 
     public function test_the_emd_is_told_why_an_event_is_at_risk(): void
@@ -379,6 +406,25 @@ class AssistantTest extends TestCase
         $this->assertStringContainsString('Research Forum', $emd);
         $this->assertStringContainsString('Teaching Week', $emd);
         $this->assertStringNotContainsString('Old Plan', $emd);
+    }
+
+    public function test_a_department_gets_the_real_number_of_its_answered_bookings(): void
+    {
+        foreach (range(1, 22) as $i) {
+            $this->booking($this->cas, "Plan {$i}", '2026-11-20', ['status' => 'declined']);
+        }
+        $this->booking($this->cas, 'Next Plan', '2027-01-22', ['status' => 'expired']);
+        $this->booking($this->ced, 'Not Theirs', '2026-11-20', ['status' => 'declined']);
+
+        $cas = $this->look(new ListBookings($this->cas));
+        $this->assertSame(20, substr_count($cas, '(CAS)'), 'only the newest are listed');
+        $this->assertStringContainsString('Only the 20 newest answered bookings are listed.', $cas);
+        $this->assertStringContainsString('All answered bookings by the year of the event: 2026: 22 declined; 2027: 1 expired.', $cas);
+
+        $ced = $this->look(new ListBookings($this->ced));
+        $this->assertStringNotContainsString('newest', $ced);
+        $this->assertStringContainsString('2026: 1 declined.', $ced);
+        $this->assertStringNotContainsString('All answered', $this->look(new ListBookings($this->officer)));
     }
 
     // ---------- tasks
@@ -663,6 +709,9 @@ class AssistantTest extends TestCase
         $this->assertStringContainsString('Approve', $guide($this->officer));
         $this->assertStringContainsString('An Officer can approve and decline bookings', $guide($this->officer));
         $this->assertStringContainsString('My tasks', $guide($this->staff));
+        foreach ([$this->staff, $this->officer] as $member) {
+            $this->assertStringContainsString('Only the Admin adds events', $guide($member));
+        }
         $this->assertStringContainsString('CAS (College CAS)', $guide($this->staff));
         $this->assertStringContainsString('say which dates it covers', $guide($this->staff));
     }
