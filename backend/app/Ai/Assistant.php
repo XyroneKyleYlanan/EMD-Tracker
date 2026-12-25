@@ -10,6 +10,7 @@ use App\Ai\Tools\SearchSchedule;
 use App\Models\Department;
 use App\Models\User;
 use App\Models\Venue;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\Timeout;
 use Laravel\Ai\Contracts\Agent;
@@ -49,19 +50,32 @@ class Assistant implements Agent, Conversational, HasTools
     public function ask(string $question): string
     {
         $this->question = $question;
+        $answer = $this->written();
 
-        // It sometimes writes the card again as code, which nobody should see.
-        return trim(preg_replace(['/```.*?```/s', '/^\{$.*^\}$/ms'], '', $this->prompt($question)->text));
+        // Now and then a part of the text is lost on the AI's side: "Dec 26, 2>**Critical**". Asking again fixes it.
+        return preg_match('~\w>\*\*|</?[a-z]+>~i', $answer) ? $this->written() : $answer;
     }
 
-    // The AI services to ask, in order, without a model that has ended.
+    private function written(): string
+    {
+        // It sometimes writes the card again as code, which nobody should see.
+        return trim(preg_replace(['/```.*?```/s', '/^\{$.*^\}$/ms'], '', $this->prompt($this->question)->text));
+    }
+
+    // The AI services to ask, in order, without a model that has ended or has no key. One that
+    // was just stuck or used up goes last, so the next person doesn't wait for it too.
     public static function services(): array
     {
-        return array_values(array_filter(config('ai.assistant'), function (string $name) {
-            $ends = config("ai.providers.{$name}.ends");
+        return collect(config('ai.assistant'))
+            ->filter(fn (string $name) => config("ai.providers.{$name}.key"))
+            ->filter(fn (string $name) => ! ($ends = config("ai.providers.{$name}.ends")) || today()->lt($ends))
+            ->sortBy(fn (string $name) => Cache::get("assistant:failed:{$name}", 0))
+            ->values()->all();
+    }
 
-            return ! $ends || today()->lt($ends);
-        }));
+    public static function askLast(string $service): void
+    {
+        Cache::put("assistant:failed:{$service}", now()->getTimestampMs(), now()->addMinutes(5));
     }
 
     public function provider(): array

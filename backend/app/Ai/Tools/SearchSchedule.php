@@ -31,13 +31,13 @@ class SearchSchedule extends Lookup
 
     public function description(): string
     {
-        return 'Finds events and pencil bookings on the schedule, and says how many there are. A long list also comes with the totals by venue, department and month. Use it for "is there an event...", "when is...", "what is on...", "how many events..." and "which venue or department has the most...". Every setting is optional.';
+        return 'Finds events and pencil bookings on the schedule, and says how many there are. A long list also comes with the totals by venue, department and month. Use it for "is there an event...", "when is...", "what is on...", "what needs attention", "how many events..." and "which venue or department has the most...". Every setting is optional.';
     }
 
     public function schema(JsonSchema $schema): array
     {
         return [
-            'words' => $schema->string()->description('Words from the event\'s name, or a status such as "cancelled", "Critical" or "overlapping" (two events at the same venue and time). Leave out to get everything in the dates.'),
+            'words' => $schema->string()->description('Words from the event\'s name, or a status such as "cancelled", "Critical", "needs attention" (every event that is At Risk or Critical) or "overlapping" (two events at the same venue and time). Leave out to get everything in the dates.'),
             'department' => $schema->string()->description('A department\'s short name, from the list of departments, for the events of that department.'),
             'venue' => $schema->string()->description('A venue\'s name, from the list of venues.'),
             'from' => $schema->string()->description('First day, YYYY-MM-DD. Leave out both dates to search from today on, or to find an event by its name or department on any date.'),
@@ -167,6 +167,9 @@ class SearchSchedule extends Lookup
     private function totals(Collection $slots): array
     {
         $held = $this->confirmed($slots);
+        if ($held->isEmpty()) {
+            return ['None of them are confirmed.'];
+        }
         $names = new DepartmentNames;
         $labels = Department::all()->mapWithKeys(fn (Department $department) => [$department->id => $department->label()]);
         $which = $held->count() === $slots->count() ? "All {$held->count()}" : "The {$held->count()} confirmed ones (not cancelled, not only pencil booked)";
@@ -219,6 +222,8 @@ class SearchSchedule extends Lookup
             $slot->lifecycle,
             ...($this->user->isDepartment() ? [] : [
                 isset(self::READINESS[$slot->readiness]) ? 'readiness: '.self::READINESS[$slot->readiness].($slot->readiness_reason ? " ({$slot->readiness_reason})" : '') : null,
+                // The words on Home, so asking for them finds the same events.
+                in_array($slot->readiness, ['yellow', 'red'], true) ? 'needs attention' : null,
                 $slot->original_date ? "moved from {$this->day($slot->original_date)}" : null,
                 $slot->event_type === 'external' ? 'external' : null,
                 // Like the badge on the Schedule page: past ones can't be fixed.

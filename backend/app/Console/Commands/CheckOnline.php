@@ -117,10 +117,10 @@ class CheckOnline extends Command
     // Asks Google about the model, which doesn't use up a question.
     private function assistant(): ?string
     {
-        $service = config('ai.providers.'.Assistant::services()[0]);
-        if (! $service['key']) {
-            return $service['driver'] === 'gemini' ? 'Set GEMINI_API_KEY.' : 'Set the key of the AI service.';
+        if (! $services = Assistant::services()) {
+            return 'Set the AI service\'s key (GEMINI_API_KEY for Google Gemini).';
         }
+        $service = config("ai.providers.{$services[0]}");
         if ($service['driver'] !== 'gemini') {
             return null;
         }

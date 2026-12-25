@@ -127,7 +127,7 @@ export default function Assistant({ onSaved }) {
           aria-label="Assistant"
           className="fixed z-30 md:z-20 inset-0 h-dvh md:inset-auto md:right-6 md:bottom-6 md:w-96 md:h-[min(38rem,calc(100dvh-7rem))] flex flex-col bg-white md:border md:border-gray-200 md:rounded-xl md:shadow-xl overflow-hidden"
         >
-          <header className="flex items-center gap-1 pl-4 pr-2 h-14 border-b border-gray-200 flex-shrink-0">
+          <div className="flex items-center gap-1 pl-4 pr-2 h-14 border-b border-gray-200 flex-shrink-0">
             <h2 className="flex-1 text-sm font-semibold text-gray-900">Assistant</h2>
             {messages.length > 0 && (
               <button type="button" onClick={startOver} className="text-xs font-medium text-gray-600 hover:bg-gray-100 px-2.5 py-2 rounded-lg transition">New chat</button>
@@ -135,7 +135,7 @@ export default function Assistant({ onSaved }) {
             <button type="button" onClick={close} aria-label="Close" title="Close (Esc)" className={iconButton}>
               <CloseIcon width={18} height={18} />
             </button>
-          </header>
+          </div>
 
           <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4" aria-live="polite">
             {messages.length === 0 && <Welcome examples={EXAMPLES[user.role]} onAsk={ask} />}
@@ -158,7 +158,7 @@ export default function Assistant({ onSaved }) {
                 )}
               </div>
             )))}
-            {waiting && <p role="status" className="text-sm text-gray-500 animate-pulse">Looking it up...</p>}
+            {waiting && <Waiting />}
             {error && (
               <div role="alert" className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-sm text-rose-800">
                 {error}{' '}
@@ -299,5 +299,20 @@ function BookingCard({ card, done, old, onChange, onOpenForm, onSaved }) {
         </>
       )}
     </div>
+  )
+}
+
+// The free AI service is sometimes slow, so after a while it says that it hasn't stopped.
+function Waiting() {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 8000)
+    return () => clearTimeout(timer)
+  }, [])
+
+  return (
+    <p role="status" className="text-sm text-gray-500 animate-pulse">
+      {slow ? 'Still looking. The AI service is busy, so this can take half a minute.' : 'Looking it up...'}
+    </p>
   )
 }

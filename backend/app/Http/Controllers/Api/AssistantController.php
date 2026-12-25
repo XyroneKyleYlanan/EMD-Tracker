@@ -24,7 +24,7 @@ class AssistantController extends Controller
             'history.*.from' => ['required', Rule::in(['person', 'assistant'])],
             'history.*.text' => ['required', 'string', 'max:4000'],
         ]);
-        if (! config('ai.providers.'.Assistant::services()[0].'.key')) {
+        if (! Assistant::services()) {
             return response()->json(['message' => 'The assistant isn\'t set up yet.'], 503);
         }
 

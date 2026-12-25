@@ -78,6 +78,8 @@ The service is one setting (`AI_PROVIDER`). Moving to a paid plan or to another 
 
 - 30 questions per person per day, and 10 per minute, so one person can't use up everyone's share.
 - When the AI service doesn't answer, the chat says it's busy. Nothing else is affected.
+- A model that was stuck or used up is asked last for the next five minutes, so people don't wait 12 seconds for it again and again. When both have failed, the one that failed longest ago goes first.
+- After 8 seconds without an answer, the chat says that it's still looking.
 
 ## Look
 

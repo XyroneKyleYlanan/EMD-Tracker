@@ -15,6 +15,8 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Venue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
@@ -300,6 +302,18 @@ class AssistantTest extends TestCase
         Task::factory()->create(['event_id' => $event->id, 'due_date' => '2027-01-02']);
 
         $this->assertStringContainsString('readiness: Critical (1 task is overdue)', $this->look(new SearchSchedule($this->officer), ['words' => 'critical']));
+
+        // The same events as "Needs attention" on Home, however it's asked.
+        $calm = $this->event('Calm Day', '2027-03-20', ['needs_preparation' => true]);
+        Task::factory()->create(['event_id' => $calm->id, 'status' => 'done']);
+        $this->event('Nothing Planned Yet', '2027-03-21', ['needs_preparation' => true]);
+        foreach (['needs attention', 'need attention'] as $words) {
+            $found = $this->look(new SearchSchedule($this->officer), ['words' => $words]);
+            $this->assertStringStartsWith('2 found', $found);
+            $this->assertStringContainsString('Nothing Planned Yet', $found);
+            $this->assertStringNotContainsString('Calm Day', $found);
+        }
+        $this->assertSame('Nothing found.', $this->look(new SearchSchedule($this->cas), ['words' => 'needs attention']));
         $this->assertStringNotContainsString('overdue', $this->look(new SearchSchedule($this->cas), ['words' => 'foundation']));
     }
 
@@ -383,6 +397,13 @@ class AssistantTest extends TestCase
 
         $this->assertStringContainsString('Only the first 62 days were checked', $free);
         $this->assertStringNotContainsString('Apr', $free);
+    }
+
+    public function test_totals_of_only_cancelled_events_say_that_none_are_confirmed(): void
+    {
+        $this->event('Called Off', '2027-01-20', ['status' => 'cancelled']);
+
+        $this->assertSame("1 found in all years (1 of them cancelled or only pencil booked).\nNone of them are confirmed.", $this->look(new SearchSchedule($this->officer), ['words' => 'cancelled', 'totals' => true]));
     }
 
     // ---------- bookings
@@ -610,6 +631,20 @@ class AssistantTest extends TestCase
         }
     }
 
+    // Seen with the real service: part of the text is missing, with a piece of code in its place.
+    public function test_a_damaged_answer_is_asked_for_once_more(): void
+    {
+        foreach (['On Sat, Dec 26, 2>**Critical** because 4 tasks are open.', 'Prepare the kits (due Jan 4)</p>'] as $damaged) {
+            Assistant::fake([$damaged, 'It is **Critical**.']);
+            $this->ask($this->officer)->assertOk()->assertJsonPath('answer', 'It is **Critical**.');
+        }
+
+        Assistant::fake([$damaged, $damaged, 'Never asked a third time.']);
+        $this->ask($this->officer)->assertOk()->assertJsonPath('answer', $damaged);
+        Assistant::fake(['More than 5 > 3 events, see **Schedule**.', 'Not needed.']);
+        $this->ask($this->officer)->assertOk()->assertJsonPath('answer', 'More than 5 > 3 events, see **Schedule**.');
+    }
+
     public function test_an_answer_without_a_card(): void
     {
         Assistant::fake(['Yes, Foundation Week.']);
@@ -657,6 +692,29 @@ class AssistantTest extends TestCase
         $this->assertSame(['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'], Http::recorded()->map(fn (array $pair) => $pair[0]['model'])->all());
     }
 
+    // A stuck model takes 12 seconds to give up on, so the next questions don't wait for it too.
+    public function test_a_stuck_model_is_asked_last_for_a_few_minutes(): void
+    {
+        $answer = ['id' => 'b', 'status' => 'completed', 'steps' => [['type' => 'model_output', 'content' => [['type' => 'text', 'text' => 'Hello!']]]]];
+        Http::fake(fn (HttpRequest $request) => $request['model'] === 'gemini-3.1-flash-lite' ? throw new ConnectionException('timed out') : Http::response($answer));
+
+        $this->ask($this->cas, 'Hello')->assertOk()->assertJsonPath('answer', 'Hello!');
+        $this->ask($this->ced, 'Hello')->assertOk()->assertJsonPath('answer', 'Hello!');
+        $this->assertSame(['gemini-3.5-flash-lite'], Http::recorded()->map(fn (array $pair) => $pair[0]['model'])->slice(-1)->values()->all());
+        $this->assertSame(['gemini-backup', 'gemini'], Assistant::services());
+
+        // When the other one fails too, "Try again" starts with the one that failed first.
+        $this->travel(1)->minutes();
+        Assistant::askLast('gemini-backup');
+        $this->assertSame(['gemini', 'gemini-backup'], Assistant::services());
+        $this->travel(1)->minutes();
+        Assistant::askLast('gemini');
+        $this->assertSame(['gemini-backup', 'gemini'], Assistant::services());
+
+        $this->travel(6)->minutes();
+        $this->assertSame(['gemini', 'gemini-backup'], Assistant::services());
+    }
+
     public function test_a_model_google_has_ended_is_no_longer_asked(): void
     {
         $this->assertSame(['gemini', 'gemini-backup'], (new Assistant($this->cas))->provider());
@@ -669,7 +727,7 @@ class AssistantTest extends TestCase
         Assistant::fake(fn () => throw new RateLimitedException('used up'));
         $this->ask($this->cas)->assertStatus(503)->assertJsonPath('message', 'The assistant is busy right now. Please try again later.');
 
-        config(['ai.providers.gemini.key' => null]);
+        config(['ai.providers.gemini.key' => null, 'ai.providers.gemini-backup.key' => null]);
         $this->ask($this->cas)->assertStatus(503)->assertJsonPath('message', 'The assistant isn\'t set up yet.');
     }
 

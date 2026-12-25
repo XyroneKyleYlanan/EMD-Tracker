@@ -7,6 +7,7 @@
 - Critical: a task is overdue; or the event is in 2 days or less with open tasks; or in 7 days or less with under 40% of tasks done or most open tasks without an owner.
 - At Risk: no tasks yet; or 14 days or less with under 70% done; or an open task has no owner.
 - On Track: everything else, or all tasks done.
+- "Needs attention" on Home lists every event that is At Risk or Critical. To answer which events need attention, search the schedule for it.
 - The event's panel says the exact reason.
 
 ## Tasks

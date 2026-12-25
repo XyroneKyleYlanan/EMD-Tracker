@@ -2,12 +2,15 @@
 
 namespace App\Providers;
 
+use App\Ai\Assistant;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Markdown;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Laravel\Ai\Events\AgentFailedOver;
 use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
@@ -32,6 +35,8 @@ class AppServiceProvider extends ServiceProvider
 
         // A link typed into a booking's name or reason stays plain text in the emails.
         Markdown::withSecuredEncoding();
+
+        Event::listen(fn (AgentFailedOver $failed) => Assistant::askLast($failed->provider->name()));
 
         // Ten tries a minute for each account on each device, so one person's
         // typos (or someone guessing one password) never lock everyone else out.
