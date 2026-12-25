@@ -31,6 +31,14 @@ class Bookings
         'end_time.after' => 'The end time must be after the start time. If it ends the next day, tick "Runs for several days".',
     ];
 
+    // Checked before dates and times are compared: PHP's own date tools fail on anything stranger.
+    public const SHAPES = [
+        'event_date' => ['bail', 'nullable', 'string', 'regex:/^\d{4}-\d\d-\d\d$/D', 'date_format:Y-m-d'],
+        'end_date' => ['bail', 'nullable', 'string', 'regex:/^\d{4}-\d\d-\d\d$/D', 'date_format:Y-m-d'],
+        'event_time' => ['bail', 'nullable', 'string', 'regex:/^\d\d:\d\d$/D', 'date_format:H:i'],
+        'end_time' => ['bail', 'nullable', 'string', 'regex:/^\d\d:\d\d$/D', 'date_format:H:i'],
+    ];
+
     // What a booking's place, dates and times have to be.
     public static function slotRules(array $slot): array
     {

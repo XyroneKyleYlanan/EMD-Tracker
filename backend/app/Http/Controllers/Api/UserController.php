@@ -26,7 +26,7 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', Rule::in(User::ROLES)],
             'department_id' => $this->departmentRules($request->input('role')),
@@ -58,7 +58,7 @@ class UserController extends Controller
     {
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'email' => ['sometimes', 'email', Rule::unique('users', 'email')->ignore($user->id)],
+            'email' => ['sometimes', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => ['sometimes', Rule::in(User::ROLES)],
             'department_id' => $this->departmentRules($role = $request->input('role', $user->role), $user),
             'is_active' => ['sometimes', 'boolean'],
@@ -108,7 +108,7 @@ class UserController extends Controller
     }
 
     // Required for a department account, unless it already has one that isn't being changed.
-    private function departmentRules(?string $role, ?User $user = null): array
+    private function departmentRules(mixed $role, ?User $user = null): array
     {
         return [
             $user?->department_id ? 'sometimes' : Rule::requiredIf($role === 'department'),

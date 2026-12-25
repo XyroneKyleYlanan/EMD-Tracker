@@ -66,6 +66,7 @@ class EventController extends Controller
      */
     public function clashes(Request $request): JsonResponse
     {
+        $request->validate(Bookings::SHAPES);
         $data = $request->validate([
             'venue_id' => ['nullable', 'integer'],
             'venue_details' => ['nullable', 'string', 'max:255'],
@@ -157,6 +158,7 @@ class EventController extends Controller
     {
         $creating = $event === null;
         $required = $creating ? 'required' : 'sometimes';
+        $request->validate(Bookings::SHAPES);
 
         // End time must come after the start time, unless the event runs over several days.
         $startDate = $request->input('event_date', $event?->event_date?->toDateString());
@@ -165,7 +167,7 @@ class EventController extends Controller
 
         $data = $request->validate([
             'name' => [$required, 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', 'max:2000'],
             'department' => ['nullable', 'string', 'max:255'],
             'department_id' => ['nullable', 'integer', Rule::exists('departments', 'id')->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $event?->department_id))],
             'event_type' => ['sometimes', Rule::in(['internal', 'external'])],

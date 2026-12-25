@@ -46,6 +46,7 @@ class BookingController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $request->validate(Bookings::SHAPES);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -62,6 +63,7 @@ class BookingController extends Controller
     public function change(Request $request, Booking $booking): JsonResponse
     {
         $this->own($booking, $request);
+        $request->validate(Bookings::SHAPES);
         // The name and description can change until the EMD answers; after that they're the event's.
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],

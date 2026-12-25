@@ -7,6 +7,7 @@ use App\Http\Middleware\ForceJsonResponse;
 use App\Models\Document;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -55,6 +56,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (NotFoundHttpException $e, Request $request) {
             if ($request->is('api/*') && $e->getPrevious() instanceof ModelNotFoundException) {
                 return response()->json(['message' => 'This item no longer exists. It may have been deleted. Refresh the page.'], 404);
+            }
+        });
+
+        // Two people saving the same name or email at the same moment.
+        $exceptions->render(function (UniqueConstraintViolationException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => 'Someone just saved the same thing. Refresh the page to see it.'], 409);
             }
         });
 

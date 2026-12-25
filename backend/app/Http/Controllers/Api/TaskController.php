@@ -63,8 +63,8 @@ class TaskController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'due_date' => ['required', 'date'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'due_date' => ['required', 'date_format:Y-m-d'],
             'status' => ['nullable', Rule::in(['pending', 'in_progress', 'done'])],
             'priority' => ['nullable', Rule::in(['low', 'medium', 'high'])],
             'assigned_to' => ['nullable', 'integer', new AssignableMember],
@@ -99,8 +99,8 @@ class TaskController extends Controller
 
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'due_date' => ['sometimes', 'date'],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'due_date' => ['sometimes', 'date_format:Y-m-d'],
             'status' => ['sometimes', Rule::in(['pending', 'in_progress', 'done'])],
             'priority' => ['sometimes', Rule::in(['low', 'medium', 'high'])],
             'assigned_to' => ['nullable', 'integer', new AssignableMember(array_filter([$task->assigned_to]))],

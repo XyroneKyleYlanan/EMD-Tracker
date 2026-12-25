@@ -84,7 +84,7 @@ class DepartmentController extends Controller
         $data = $request->validate([
             'name' => [$department ? 'sometimes' : 'required', 'string', 'max:255', Rule::unique('departments', 'name')->ignore($department)],
             'short_name' => ['nullable', 'string', 'max:50'],
-            'other_names' => ['nullable', 'string', 'max:1000', function (string $field, string $names, Closure $fail) use ($department) {
+            'other_names' => ['bail', 'nullable', 'string', 'max:1000', function (string $field, string $names, Closure $fail) use ($department) {
                 $others = Department::whereKeyNot($department?->id)->get();
                 foreach (DepartmentNames::split($names) as $name) {
                     $owner = $others->first(fn (Department $other) => in_array(DepartmentNames::plain($name), array_map(
