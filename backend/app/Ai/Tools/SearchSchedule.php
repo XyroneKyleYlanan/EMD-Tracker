@@ -63,6 +63,13 @@ class SearchSchedule extends Lookup
             ->when($department, fn (Collection $slots) => $slots->filter(fn (Event $slot) => array_intersect($department, $names->of($slot)))->values());
 
         $words = collect(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower((string) ($request['words'] ?? '')), -1, PREG_SPLIT_NO_EMPTY))->unique()->diff(self::SMALL);
+        // "2026" alone means that year, not the events with 2026 in their name.
+        if ($words->count() === 1 && preg_match('/^20\d\d$/', $words->first())) {
+            $year = $words->pop();
+            if (! $request->filled('from') && ! $request->filled('to')) {
+                $request = new Request([...$request->all(), 'from' => "{$year}-01-01", 'to' => "{$year}-12-31"]);
+            }
+        }
         $totals = $request->boolean('totals');
         $anyDate = ! $request->filled('from') && ! $request->filled('to');
         // A name can be from any year, so without dates it's looked for everywhere.
@@ -174,14 +181,18 @@ class SearchSchedule extends Lookup
         $labels = Department::all()->mapWithKeys(fn (Department $department) => [$department->id => $department->label()]);
         $which = $held->count() === $slots->count() ? "All {$held->count()}" : "The {$held->count()} confirmed ones (not cancelled, not only pencil booked)";
 
-        return [
+        $years = $held->countBy(fn (Event $slot) => $slot->event_date->format('Y'))->sortKeys();
+
+        return array_filter([
             "{$which}, by venue: ".$this->ranked($held->countBy(fn (Event $slot) => $slot->venue?->name ?? 'no venue yet')),
             "{$which}, by department: ".$this->ranked($held->flatMap(fn (Event $slot) => ($ids = $names->of($slot))
                 ? array_map(fn (int $id) => $labels[$id], $ids)
                 : [$slot->department ?: 'no department'])->countBy()),
-            "{$which}, by year: ".$this->listed($held->countBy(fn (Event $slot) => $slot->event_date->format('Y'))->sortKeys()),
+            "{$which}, by year: ".$this->listed($years),
             "{$which}, by month: ".$this->listed($held->sortBy('event_date')->countBy(fn (Event $slot) => $slot->event_date->format('M Y'))->take(24)),
-        ];
+            $years->count() > 1 ? "{$which}, by month with all years together: ".$this->listed($held->sortBy('event_date')->countBy(fn (Event $slot) => $slot->event_date->format('F'))->sortDesc()) : null,
+            "{$which}, by day of the week they start: ".$this->listed($held->sortBy('event_date')->countBy(fn (Event $slot) => $slot->event_date->format('l'))->sortDesc()),
+        ]);
     }
 
     private function confirmed(Collection $slots): Collection

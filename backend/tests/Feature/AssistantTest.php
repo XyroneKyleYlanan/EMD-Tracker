@@ -225,10 +225,35 @@ class AssistantTest extends TestCase
             'The 3 confirmed ones (not cancelled, not only pencil booked), by department: CAS 2; CED 1',
             'The 3 confirmed ones (not cancelled, not only pencil booked), by year: 2025 2; 2027 1',
             'The 3 confirmed ones (not cancelled, not only pencil booked), by month: Mar 2025 1; Apr 2025 1; Feb 2027 1',
+            'The 3 confirmed ones (not cancelled, not only pencil booked), by month with all years together: March 1; April 1; February 1',
+            'The 3 confirmed ones (not cancelled, not only pencil booked), by day of the week they start: Saturday 1; Tuesday 1; Wednesday 1',
         ]), $this->look($search, ['totals' => true]));
         $this->assertStringStartsWith('2 found from Fri, Jan 1, 2027 to Fri, Dec 31, 2027 (1 ', $this->look($search, ['totals' => true, 'from' => '2027-01-01', 'to' => '2027-12-31']));
         $this->assertStringStartsWith("2 found in all years.\n", $this->look($search, ['totals' => true, 'department' => 'CAS']));
         $this->assertStringContainsString('with totals', (string) (new Assistant($this->staff))->instructions());
+    }
+
+    // Left to itself, the AI counts seven days from today as "this week".
+    public function test_the_ai_is_given_the_dates_of_this_week_and_month(): void
+    {
+        $this->travelTo('2026-12-25 21:00:00');
+        $told = (string) (new Assistant($this->staff))->instructions();
+
+        $this->assertStringContainsString('Tomorrow is Sat, Dec 26, 2026. This week is Mon, Dec 21, 2026 to Sun, Dec 27, 2026, and next week is Mon, Dec 28, 2026 to Sun, Jan 3, 2027.', $told);
+        $this->assertStringContainsString('This month ends on Thu, Dec 31, 2026, and next month is Fri, Jan 1, 2027 to Sun, Jan 31, 2027.', $told);
+    }
+
+    public function test_a_year_alone_is_a_year_and_not_part_of_a_name(): void
+    {
+        $this->event('Freshmen Orientation 2026', '2027-01-08');
+        $this->event('Poetry Reading', '2026-03-01');
+        $this->event('Career Day', '2026-04-01');
+        $search = new SearchSchedule($this->staff);
+
+        foreach ([['words' => '2026'], ['words' => 'events 2026'], ['words' => '2026', 'from' => '2026-01-01', 'to' => '2026-12-31']] as $asked) {
+            $this->assertStringStartsWith('2 found from Thu, Jan 1, 2026 to Thu, Dec 31, 2026', $this->look($search, ['totals' => true, ...$asked]));
+        }
+        $this->assertStringContainsString('Freshmen Orientation 2026', $this->look($search, ['words' => 'freshmen orientation 2026']));
     }
 
     public function test_a_long_list_comes_with_real_counts(): void
@@ -247,6 +272,7 @@ class AssistantTest extends TestCase
         $this->assertStringContainsString('All 45, by venue: University Hall 30; Gymnasium 15', $found);
         $this->assertStringContainsString('All 45, by department: CAS 30; CED 15', $found);
         $this->assertStringContainsString('All 45, by month: Feb 2027 30; Mar 2027 15', $found);
+        $this->assertStringNotContainsString('all years together', $found, 'only one year');
     }
 
     public function test_a_short_word_has_to_be_a_whole_word(): void
@@ -680,6 +706,19 @@ class AssistantTest extends TestCase
         foreach (['Secret', $this->cas->name, $this->cas->email, $this->ced->name, $this->ced->email] as $never) {
             $this->assertStringNotContainsString($never, $sent);
         }
+    }
+
+    // The AI sometimes answers first and then looks up something more, and both parts belong to the answer.
+    public function test_what_is_said_before_another_lookup_is_kept(): void
+    {
+        $this->event('Foundation Week', '2027-01-20');
+        $said = fn (string $text) => ['type' => 'model_output', 'content' => [['type' => 'text', 'text' => $text]]];
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push(['id' => 'a', 'status' => 'requires_action', 'steps' => [$said('No, University Hall is taken.'), ['type' => 'function_call', 'id' => 'c1', 'name' => 'FindFreeTimes', 'arguments' => ['from' => '2027-01-20']]]])
+            ->push(['id' => 'b', 'status' => 'completed', 'steps' => [$said('It is free from 12:00 PM.')]])]);
+
+        $this->ask($this->cas, 'Is University Hall free on January 20 at 9?')->assertOk()
+            ->assertJsonPath('answer', "No, University Hall is taken.\n\nIt is free from 12:00 PM.");
     }
 
     public function test_the_second_model_answers_when_the_first_is_used_up(): void

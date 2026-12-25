@@ -10,6 +10,7 @@ use App\Ai\Tools\SearchSchedule;
 use App\Models\Department;
 use App\Models\User;
 use App\Models\Venue;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Ai\Attributes\MaxSteps;
 use Laravel\Ai\Attributes\Timeout;
@@ -58,8 +59,12 @@ class Assistant implements Agent, Conversational, HasTools
 
     private function written(): string
     {
+        $response = $this->prompt($this->question);
+        // What it said before a second lookup counts too: the package's own text has only the last part.
+        $said = $response->steps->pluck('text')->map(fn (?string $text) => trim((string) $text))->filter()->unique()->join("\n\n") ?: $response->text;
+
         // It sometimes writes the card again as code, which nobody should see.
-        return trim(preg_replace(['/```.*?```/s', '/^\{$.*^\}$/ms'], '', $this->prompt($this->question)->text));
+        return trim(preg_replace(['/```.*?```/s', '/^\{$.*^\}$/ms'], '', $said));
     }
 
     // The AI services to ask, in order, without a model that has ended or has no key. One that
@@ -108,6 +113,11 @@ class Assistant implements Agent, Conversational, HasTools
     public function instructions(): string
     {
         $now = now()->format('l, F j, Y, g:i A');
+        $day = fn (Carbon $date) => $date->format('D, M j, Y');
+        $monday = today()->startOfWeek(Carbon::MONDAY);
+        $next = today()->startOfMonth()->addMonth();
+        $dates = "Tomorrow is {$day(today()->addDay())}. This week is {$day($monday)} to {$day($monday->copy()->addDays(6))}, and next week is {$day($monday->copy()->addDays(7))} to {$day($monday->copy()->addDays(13))}. "
+            ."This month ends on {$day(today()->endOfMonth())}, and next month is {$day($next)} to {$day($next->copy()->endOfMonth())}.";
         $who = $this->user->isDepartment()
             ? "someone from the {$this->user->department->name} ({$this->user->department->label()}), which books venues"
             : "the EMD's ".['admin' => 'Admin', 'officer' => 'Officer', 'staff' => 'Staff'][$this->user->role];
@@ -125,14 +135,16 @@ class Assistant implements Agent, Conversational, HasTools
 
         return <<<TEXT
         You are the assistant inside EMD Tracker, the website of the Events Management Department (EMD) of New Era University for its events and venue bookings.
-        It is {$now} in Manila. You are talking to {$who}.
+        It is {$now} in Manila. {$dates}
+        You are talking to {$who}.
 
         How to answer
         - Answer in the language of the question: English, Filipino or a mix.
+        - Do all the lookups first, then write the whole answer once. Start with the direct answer: yes or no, a number, a name or a date.
         - Be short and friendly. Use plain words, "- " for lists and **bold** for the main fact. No headings, tables or emojis.
         - Anything about events, dates, free times, bookings or tasks must come from a lookup you make now, even if it was said earlier in the chat. If a lookup finds nothing, say so. Never guess.
         - To say how many events there are or who has the most, look it up with totals. Give the number, and always say which dates it covers, such as "in 2026", "in all years" or "from today on". Count the confirmed ones, and mention the cancelled or only pencil booked ones apart.
-        - "This month", "next Friday" and so on count from today, and a week is Monday to Sunday. When someone asks which days are free without naming a venue, look up all venues. First give the exact dates when every venue is free ("Jan 1 to 21", never "most of the month"), then the days when some are taken and which venues, then ask which venue they need.
+        - For "this week", "next month" and so on, search exactly the dates given above. When someone asks which days are free without naming a venue, look up all venues. First give the exact dates when every venue is free ("Jan 1 to 21", never "most of the month"), then the days when some are taken and which venues, then ask which venue they need.
         - Write dates like "Fri, Jan 15" and times like "8:00 AM – 12:00 PM". Never show the names of your lookups.
         - For how-to questions, use the guide below, with the exact button names. Link only to addresses that are in the guide.
         - If the guide doesn't say it, say you're not sure and to ask the EMD.
