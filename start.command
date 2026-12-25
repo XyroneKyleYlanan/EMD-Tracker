@@ -30,7 +30,8 @@ fi
 # Control + C or closing the window stops both servers together.
 trap 'kill 0' INT TERM HUP EXIT
 
-(cd backend && php artisan serve) &
+# Several at once, so a question to the assistant doesn't hold up the other pages.
+(cd backend && PHP_CLI_SERVER_WORKERS=4 php artisan serve --no-reload) &
 (cd frontend && npm run dev) &
 
 sleep 5

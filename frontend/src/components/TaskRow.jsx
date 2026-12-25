@@ -4,6 +4,7 @@ import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
 import { formatDateCompact, formatDateLong } from '../lib/format'
 import { useEscapeKey } from '../lib/useEscapeKey'
+import { useKeepFocus } from '../lib/useKeepFocus'
 import Select from './Select'
 
 const STATUS_OPTIONS = [
@@ -16,7 +17,7 @@ const PRIORITY_NAMES = { low: 'Low', medium: 'Medium', high: 'High' }
 
 const PRIORITY_COLORS = {
   low: 'text-slate-500',
-  medium: 'text-amber-600',
+  medium: 'text-amber-700',
   high: 'text-rose-600',
 }
 
@@ -77,8 +78,8 @@ export default function TaskRow({ task, currentUser, onChanged, onEdit, onDelete
             {showEvent && task.event && (
               <span className="truncate">{task.event.name} ·</span>
             )}
-            <span>{task.assignee ? task.assignee.name : 'Unassigned'}</span>
-            <span>·</span>
+            {/* Lists that name the event have only the person's own tasks. */}
+            {!showEvent && <><span>{task.assignee ? task.assignee.name : 'Unassigned'}</span><span>·</span></>}
             <span>Due {formatDateCompact(task.due_date)}</span>
             <span className={`font-medium ${PRIORITY_COLORS[task.priority]}`}>
               {PRIORITY_NAMES[task.priority]} priority
@@ -159,12 +160,13 @@ export default function TaskRow({ task, currentUser, onChanged, onEdit, onDelete
 
 function TaskDetailDialog({ task, statusCfg, locked, onClose, onEdit }) {
   useEscapeKey(onClose)
+  const windowRef = useKeepFocus()
 
   return (
     <div className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 md:p-6">
       <div className="fixed inset-0 bg-black/40" onClick={onClose}></div>
 
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-full flex flex-col">
+      <div ref={windowRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label="Task details" className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-full flex flex-col outline-none">
         <header className="px-6 py-4 border-b border-gray-200 flex items-start justify-between gap-3">
           <h2 className="text-lg font-semibold text-gray-900 break-words min-w-0">{task.name}</h2>
           <span className={`text-xs font-medium px-2 py-1 rounded-md border flex-shrink-0 ${statusCfg.color}`}>

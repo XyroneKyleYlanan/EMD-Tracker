@@ -1,7 +1,11 @@
+import { usePageTitle } from '../lib/usePageTitle'
+
 // The card with the NEU logo above it: logging in, and setting a new password.
 export default function SignInCard({ title, hint, children }) {
+  usePageTitle(title)
+
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
+    <main className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center gap-3 mb-8">
           <img src={`${import.meta.env.BASE_URL}neu-logo.png`} alt="New Era University" className="w-20 h-20 object-contain" />
@@ -25,7 +29,7 @@ export default function SignInCard({ title, hint, children }) {
           </p>
         </div>
       </div>
-    </div>
+    </main>
   )
 }
 

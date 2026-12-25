@@ -14,6 +14,7 @@ import { NEW_DEPARTMENT, NEW_VENUE, venueChoices } from '../lib/options'
 import { useClashes } from '../lib/useClashes'
 import { useCloseForm } from '../lib/useCloseForm'
 import { useEscapeKey } from '../lib/useEscapeKey'
+import { useKeepFocus } from '../lib/useKeepFocus'
 
 const TYPED = '__typed'
 // Remarks are short notes; the server allows the same length.
@@ -66,6 +67,7 @@ export default function EventFormDialog({ event, start, onClose, onSaved }) {
 
   const close = useCloseForm(form, onClose)
   useEscapeKey(close)
+  const windowRef = useKeepFocus()
 
   useEffect(() => {
     api.get('/venues').then((res) => {
@@ -193,7 +195,7 @@ export default function EventFormDialog({ event, start, onClose, onSaved }) {
     <div className="fixed inset-0 z-40 flex items-start md:items-center justify-center p-4 md:p-6">
       <div className="fixed inset-0 bg-black/40" onClick={close}></div>
 
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-lg max-h-full flex flex-col">
+      <div ref={windowRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label={event ? 'Edit event' : 'New event'} className="relative bg-white rounded-xl shadow-xl w-full max-w-lg max-h-full flex flex-col outline-none">
         <header className="px-6 py-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">
             {event ? 'Edit event' : 'New event'}
@@ -385,7 +387,7 @@ export default function EventFormDialog({ event, start, onClose, onSaved }) {
           </label>
 
           <Field label="Description" htmlFor="event-description" error={errors.description?.[0]} optional>
-            <textarea id="event-description" rows={2} value={form.description} onChange={(e) => update('description', e.target.value)} className={input} />
+            <textarea id="event-description" rows={2} maxLength={2000} value={form.description} onChange={(e) => update('description', e.target.value)} className={input} />
           </Field>
 
           <Field label="Control #" htmlFor="event-control" error={errors.control_number?.[0]} optional>

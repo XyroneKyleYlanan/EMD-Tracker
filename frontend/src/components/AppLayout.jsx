@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/auth'
 import { useConfirm } from '../contexts/confirm'
@@ -16,6 +16,8 @@ import {
   UsersIcon,
 } from './icons'
 import { ROLE_COLORS, ROLE_LABELS } from '../lib/roles'
+import { useEscapeKey } from '../lib/useEscapeKey'
+import { usePageTitle } from '../lib/usePageTitle'
 
 const NAV_BY_ROLE = {
   admin: [
@@ -50,6 +52,9 @@ const NAV_BY_ROLE = {
   ],
 }
 
+// Pages that aren't in the menu.
+const OTHER_TITLES = { '/admin/venues': 'Venues', '/admin/departments': 'Departments' }
+
 function getInitials(name) {
   if (!name) return '?'
   return name.split(' ').filter(Boolean).slice(0, 2).map((s) => s[0]).join('').toUpperCase()
@@ -65,6 +70,8 @@ export default function AppLayout() {
   const [saved, setSaved] = useState(0)
   const menuRef = useRef(null)
   const confirm = useConfirm()
+  usePageTitle(items.find((item) => item.to === pathname)?.label ?? OTHER_TITLES[pathname] ?? 'Change booking')
+  useEscapeKey(() => setMenuOpen(false), menuOpen)
 
   async function askToLogOut() {
     setMenuOpen(false)
@@ -87,7 +94,7 @@ export default function AppLayout() {
       <header className="bg-white border-b border-gray-200 sticky top-0 z-20 md:z-[25]">
         <div className="px-4 md:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src={`${import.meta.env.BASE_URL}neu-logo.png`} alt="NEU" className="w-10 h-10 object-contain" />
+            <img src={`${import.meta.env.BASE_URL}neu-logo.png`} alt="New Era University" className="w-10 h-10 object-contain" />
             <div className="hidden sm:block">
               <div className="text-sm font-semibold text-gray-900 leading-tight">EMD Tracker</div>
               <div className="text-xs text-gray-500 leading-tight">Events Management Department · New Era University</div>
@@ -97,15 +104,18 @@ export default function AppLayout() {
           <div className="relative" ref={menuRef}>
             <button
               onClick={() => setMenuOpen((v) => !v)}
+              aria-expanded={menuOpen}
               className="flex items-center gap-3 p-1 pl-2 pr-1 rounded-lg hover:bg-gray-100 transition"
             >
+              {/* Phones show only the initials, which say nothing when read aloud. */}
+              <span className="sr-only sm:hidden">Your account: {user.name}</span>
               <div className="text-right hidden sm:block">
                 <div className="text-sm font-medium text-gray-900 leading-tight">{user.name}</div>
                 <div className={`inline-block px-1.5 py-0.5 rounded-md text-[10px] font-semibold ${ROLE_COLORS[user.role]}`}>
                   {ROLE_LABELS[user.role]}
                 </div>
               </div>
-              <div className="w-9 h-9 rounded-full bg-neu-green text-white font-semibold text-sm flex items-center justify-center">
+              <div aria-hidden="true" className="w-9 h-9 rounded-full bg-neu-green text-white font-semibold text-sm flex items-center justify-center">
                 {getInitials(user.name)}
               </div>
             </button>
@@ -175,7 +185,9 @@ export default function AppLayout() {
             {/* A crashed page keeps the menu usable; going to another page starts
                 fresh, and so does a booking sent from the assistant. */}
             <ErrorBoundary key={`${pathname} ${saved}`}>
-              <Outlet />
+              <Suspense fallback={<div className="max-w-7xl mx-auto h-64 bg-white rounded-xl border border-gray-200 animate-pulse" />}>
+                <Outlet />
+              </Suspense>
             </ErrorBoundary>
           </main>
 
@@ -198,7 +210,7 @@ export default function AppLayout() {
               to={to}
               end={end}
               className={({ isActive }) =>
-                `flex flex-col items-center gap-0.5 py-1.5 rounded-lg text-[11px] font-medium ${
+                `flex flex-col items-center gap-0.5 py-1.5 rounded-lg text-[11px] max-[359px]:text-[9px] font-medium ${
                   isActive ? 'text-neu-green' : 'text-gray-500'
                 }`
               }

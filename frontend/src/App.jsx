@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { ConfirmProvider } from './contexts/ConfirmContext'
@@ -10,9 +11,7 @@ import LoginPage from './pages/LoginPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ManagerDashboard from './pages/ManagerDashboard'
 import StaffDashboard from './pages/StaffDashboard'
-import EventsPage from './pages/EventsPage'
 import StaffTasksPage from './pages/StaffTasksPage'
-import AnalyticsPage from './pages/AnalyticsPage'
 import StaffManagementPage from './pages/StaffManagementPage'
 import SchedulePage from './pages/SchedulePage'
 import VenuesPage from './pages/VenuesPage'
@@ -20,6 +19,10 @@ import DepartmentsPage from './pages/DepartmentsPage'
 import BookingsPage from './pages/BookingsPage'
 import BookVenuePage from './pages/BookVenuePage'
 import MyBookingsPage from './pages/MyBookingsPage'
+
+// These bring a calendar and a chart library, so they're downloaded only when they're opened.
+const EventsPage = lazy(() => import('./pages/EventsPage'))
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'))
 
 function App() {
   return (

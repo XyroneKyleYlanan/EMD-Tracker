@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useEscapeKey } from '../lib/useEscapeKey'
+import { useKeepFocus } from '../lib/useKeepFocus'
 import { choicesFor } from '../lib/scheduleFilters'
 import { FilterChoices } from './ColumnFilter'
 import { ChevronDownIcon } from './icons'
@@ -9,11 +10,12 @@ export default function FilterDialog({ columns, rows, filters, onChange, onClear
   const [open, setOpen] = useState(null)
   const active = columns.some(({ key }) => filters[key]?.length)
   useEscapeKey(onClose)
+  const windowRef = useKeepFocus()
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end md:hidden">
+    <div className="fixed inset-0 z-40 flex items-end lg:hidden">
       <div className="fixed inset-0 bg-black/40" onClick={onClose}></div>
-      <div role="dialog" aria-modal="true" aria-label="Filters" className="relative w-full max-h-[85%] flex flex-col bg-white rounded-t-xl shadow-xl">
+      <div ref={windowRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label="Filters" className="relative w-full max-h-[85%] flex flex-col bg-white rounded-t-xl shadow-xl outline-none">
         <header className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
           <h2 className="text-base font-semibold text-gray-900">Filters</h2>
           {active && (

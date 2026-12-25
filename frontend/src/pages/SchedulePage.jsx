@@ -16,12 +16,16 @@ import ReadinessBadge from '../components/ReadinessBadge'
 import Select from '../components/Select'
 import { FilterIcon, SearchIcon } from '../components/icons'
 import { deleteEventQuestion } from '../lib/bookings'
+import { today } from '../lib/dates'
 import { formatDateRange, formatDayMonth, formatMonthYear, formatTimeRange } from '../lib/format'
 import { COLUMNS, choicesFor, matchesFilters, monthFor } from '../lib/scheduleFilters'
 
 const OTHER_COLOR = '#E5E7EB'
 const EMD_ONLY = ['type', 'control', 'remarks']
 const WIDTHS = { date: 'w-32', time: 'w-36', type: 'w-24', department: 'w-32', venue: 'w-36', control: 'w-28', remarks: 'w-36' }
+
+const isPast = (row) => (row.end_date || row.event_date) < today()
+
 // The office's schedule sheet: every NEU event of a year, colored by
 // building. Everyone can view it; only the admin adds and edits events.
 export default function SchedulePage() {
@@ -43,6 +47,8 @@ export default function SchedulePage() {
   // Ticked choices per column, e.g. { venue: ['PSB MPH'] }.
   const [filters, setFilters] = useState({})
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [showEarlier, setShowEarlier] = useState(false)
+  const sheetRef = useRef(null)
   const [selectedId, setSelectedId] = useState(null)
   // A pencil booking isn't an event yet, so it opens where it's answered.
   const openRow = isDepartment ? undefined : (row) => (row.status === 'pencil' ? navigate(`/${user.role}/bookings`) : setSelectedId(row.id))
@@ -139,6 +145,24 @@ export default function SchedulePage() {
     group.rows.push(row)
   }
 
+  // Phones and tablets start this year's list at today too: months of cards take long to scroll past.
+  const isThisYear = shownYear === Number(today().slice(0, 4))
+  const monthsAhead = months.map((m) => ({ ...m, rows: m.rows.filter((row) => !isPast(row)) })).filter((m) => m.rows.length > 0)
+  const earlier = isThisYear && !filtered && !showEarlier ? rows.filter(isPast).length : 0
+
+  // The sheet opens at today. Filtered, it starts at the top, where the number of events is.
+  useEffect(() => {
+    const sheet = sheetRef.current
+    if (!sheet) return
+    if (!isThisYear || filtered) {
+      sheet.scrollTop = 0
+      return
+    }
+    // The row above it stays in view, so it's clear that there's more before today.
+    const next = sheet.querySelector('[data-ahead]')
+    sheet.scrollTop = next ? next.offsetTop - 2 * next.offsetHeight : sheet.scrollHeight
+  }, [data?.year, isThisYear, filtered, filters, search])
+
   function setColumn(key, values) {
     setFilters((prev) => ({ ...prev, [key]: values }))
   }
@@ -211,12 +235,12 @@ export default function SchedulePage() {
           />
         </div>
 
-        {/* Phones show cards, which have no column headers to filter from. */}
+        {/* Phones and tablets show cards, which have no column headers to filter from. */}
         <button
           type="button"
           onClick={() => setFiltersOpen(true)}
           aria-label={filterCount ? `Filters, ${filterCount} in use` : 'Filters'}
-          className={`md:hidden flex-shrink-0 p-2.5 border rounded-lg bg-white transition ${filterCount ? 'border-neu-green text-neu-green' : 'border-gray-300 text-gray-500'}`}
+          className={`lg:hidden flex-shrink-0 p-2.5 border rounded-lg bg-white transition ${filterCount ? 'border-neu-green text-neu-green' : 'border-gray-300 text-gray-500'}`}
         >
           <FilterIcon width={19} height={19} fill={filterCount ? 'currentColor' : 'none'} />
         </button>
@@ -235,16 +259,23 @@ export default function SchedulePage() {
         </div>
       ) : (
         <div className={loading ? 'opacity-60' : ''}>
-          {/* Phones get cards so the event name is visible without sideways scrolling. */}
-          <div className="md:hidden space-y-5">
+          {/* Phones and tablets get cards so the event name is visible without sideways scrolling. */}
+          <div className="lg:hidden space-y-5">
             {filtered && <ShownCount shown={rows.length} total={allRows.length} onClear={clearAll} />}
-            {months.map((month) => (
+            {earlier > 0 && (
+              <button type="button" onClick={() => setShowEarlier(true)} className="text-sm font-medium text-neu-green hover:underline">
+                Show earlier events ({earlier})
+              </button>
+            )}
+            {earlier > 0 && monthsAhead.length === 0 && <p className="text-sm text-gray-500">No more events in {shownYear}.</p>}
+            {(earlier > 0 ? monthsAhead : months).map((month) => (
               <MonthCards key={month.month} month={month} columns={columns} onOpen={openRow} />
             ))}
           </div>
 
-          <div className="hidden md:block bg-white rounded-xl border border-gray-300 overflow-x-auto">
-            <table className={`w-full ${isDepartment ? 'min-w-[760px]' : 'min-w-[1080px]'} table-fixed text-[13px] border-collapse`}>
+          {/* Like a spreadsheet: the whole year is in it, the headers stay, and it opens at today. */}
+          <div ref={sheetRef} className="hidden lg:block relative bg-white rounded-xl border border-gray-300 overflow-auto max-h-[max(24rem,calc(100dvh-19.5rem))] print:max-h-none">
+            <table className={`w-full ${isDepartment ? 'min-w-[760px]' : 'min-w-[1080px]'} table-fixed text-[13px] border-separate border-spacing-0`}>
               <colgroup>
                 {columns.map(({ key }) => <col key={key} className={isDepartment && key === 'venue' ? 'w-56' : WIDTHS[key]} />)}
               </colgroup>
@@ -261,7 +292,7 @@ export default function SchedulePage() {
                 </tr>
                 <tr className="bg-gray-50 text-[11px]">
                   {columns.map((column) => (
-                    <th key={column.key} className="border border-gray-300 p-0">
+                    <th key={column.key} className="sticky top-0 z-10 bg-gray-50 border-b border-r last:border-r-0 border-gray-300 p-0">
                       <ColumnFilter
                         label={column.label}
                         choices={choicesFor(column, allRows, filters[column.key])}
@@ -341,7 +372,12 @@ function rowColor(row) {
 const CELLS = {
   date: (row) => <Td key="date" className="font-semibold">{formatDateRange(row.event_date, row.end_date, formatDayMonth)}</Td>,
   time: (row) => <Td key="time" className="whitespace-nowrap">{formatTimeRange(row.event_time, row.end_time) || <Muted>TBA</Muted>}</Td>,
-  event: (row) => <Td key="event"><EventName row={row} /></Td>,
+  // A click anywhere on the row opens it. The button is for the keyboard.
+  event: (row, onOpen) => (
+    <Td key="event">
+      {onOpen ? <button type="button" className="block w-full text-left"><EventName row={row} /></button> : <EventName row={row} />}
+    </Td>
+  ),
   type: (row) => <Td key="type" className="text-center"><EventType type={row.event_type} /></Td>,
   department: (row) => <Td key="department">{row.department}</Td>,
   venue: (row) => <Td key="venue">{row.location || <Muted>TBA</Muted>}</Td>,
@@ -353,19 +389,20 @@ function MonthRows({ month, columns, onOpen }) {
   return (
     <>
       <tr>
-        <td colSpan={columns.length} className="border border-gray-300 px-2.5 py-1.5 bg-gray-100 text-xs font-semibold text-gray-700">
+        <td colSpan={columns.length} className="border-b border-gray-300 px-2.5 py-1.5 bg-gray-100 text-xs font-semibold text-gray-700">
           {month.label} · {month.rows.length} event{month.rows.length === 1 ? '' : 's'}
         </td>
       </tr>
       {month.rows.map((row) => (
         <tr
           key={row.id}
+          data-ahead={isPast(row) ? undefined : ''}
           onClick={onOpen && (() => onOpen(row))}
           title={onOpen && (row.status === 'pencil' ? 'Open Bookings' : 'Open event details')}
           className={`text-gray-900 ${onOpen ? 'cursor-pointer hover:brightness-95' : ''} ${row.status === 'pencil' ? PENCIL : ''}`}
           style={{ backgroundColor: rowColor(row) }}
         >
-          {columns.map(({ key }) => CELLS[key](row))}
+          {columns.map(({ key }) => CELLS[key](row, onOpen))}
         </tr>
       ))}
     </>
@@ -418,7 +455,7 @@ function MonthCards({ month, columns, onOpen }) {
       <h2 className="text-sm font-semibold text-gray-900 mb-2">
         {month.label} · {month.rows.length} event{month.rows.length === 1 ? '' : 's'}
       </h2>
-      <div className="space-y-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         {month.rows.map((row) => {
           return (
             <button
@@ -449,5 +486,5 @@ function MonthCards({ month, columns, onOpen }) {
 }
 
 function Td({ children, className = '' }) {
-  return <td className={`border border-gray-300 px-2.5 py-1.5 align-top leading-snug ${className}`}>{children}</td>
+  return <td className={`border-b border-r last:border-r-0 border-gray-300 px-2.5 py-1.5 align-top leading-snug ${className}`}>{children}</td>
 }

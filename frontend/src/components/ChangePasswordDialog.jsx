@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import api from '../lib/api'
 import { useEscapeKey } from '../lib/useEscapeKey'
+import { useKeepFocus } from '../lib/useKeepFocus'
 import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
 import PasswordInput from './PasswordInput'
@@ -16,6 +17,7 @@ export default function ChangePasswordDialog({ open, onClose }) {
   const [submitting, setSubmitting] = useState(false)
 
   useEscapeKey(onClose, open)
+  const windowRef = useKeepFocus(open)
 
   if (!open) return null
 
@@ -49,11 +51,11 @@ export default function ChangePasswordDialog({ open, onClose }) {
     <div className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 md:p-6">
       <div className="fixed inset-0 bg-black/40" onClick={onClose}></div>
 
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md">
-        <header className="px-6 py-4 border-b border-gray-200">
+      <div ref={windowRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label="Change password" className="relative bg-white rounded-xl shadow-xl w-full max-w-md outline-none">
+        <div className="px-6 py-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">Change password</h2>
           <p className="text-xs text-gray-500 mt-0.5">Use a strong password you don't reuse elsewhere.</p>
-        </header>
+        </div>
 
         <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">
           <Field label="Current password" htmlFor="current-password" error={errors.current_password?.[0]}>
@@ -100,7 +102,7 @@ export default function ChangePasswordDialog({ open, onClose }) {
             </div>
           )}
 
-          <footer className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex items-center justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
@@ -115,7 +117,7 @@ export default function ChangePasswordDialog({ open, onClose }) {
             >
               {submitting ? 'Changing...' : 'Change password'}
             </button>
-          </footer>
+          </div>
         </form>
       </div>
     </div>

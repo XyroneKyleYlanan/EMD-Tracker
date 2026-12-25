@@ -3,6 +3,7 @@ import api from '../lib/api'
 import { downloadFile } from '../lib/download'
 import { isServerUnreachable } from '../lib/errors'
 import { useEscapeKey } from '../lib/useEscapeKey'
+import { useKeepFocus } from '../lib/useKeepFocus'
 import { useAuth } from '../contexts/auth'
 import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
@@ -68,6 +69,7 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
   }, [eventId])
 
   useEscapeKey(onClose, !!eventId)
+  const windowRef = useKeepFocus(!!eventId)
 
   function handleTaskChanged() {
     fetchEvent()
@@ -177,7 +179,7 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
       <div className="fixed inset-0 z-30 flex">
         <div className="fixed inset-0 bg-black/30" onClick={onClose} aria-hidden="true"></div>
 
-        <div className="ml-auto h-full w-full md:max-w-xl bg-white shadow-xl flex flex-col z-40 relative">
+        <div ref={windowRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label="Event details" className="ml-auto h-full w-full md:max-w-xl bg-white shadow-xl flex flex-col z-40 relative outline-none">
           <header className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
             <div className="text-sm font-semibold text-gray-500">Event details</div>
             <button onClick={onClose} aria-label="Close" title="Close (Esc)" className="text-gray-500 hover:text-gray-800 p-1 rounded-md text-lg leading-none">
@@ -213,7 +215,7 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
                   <p className="text-sm text-gray-600 mb-5 whitespace-pre-wrap">{event.description}</p>
                 )}
 
-                <dl className="space-y-2.5 text-sm mb-6">
+                <div className="space-y-2.5 text-sm mb-6">
                   <Row icon={CalendarIcon} label={formatDateRange(event.event_date, event.end_date, formatDateLong)} />
                   <Row icon={ClockIcon} label={formatTimeRange(event.event_time, event.end_time) || 'Time to be announced'} />
                   {event.status === 'upcoming' && (
@@ -253,7 +255,7 @@ export default function EventDetailDrawer({ eventId, onClose, onEdit, onDelete, 
                   {event.creator && (
                     <Row icon={null} label={`${event.booked_by ? 'Approved' : 'Created'} by ${event.creator.name}`} muted />
                   )}
-                </dl>
+                </div>
 
                 <ClashWarning
                   clashes={event.clashes}

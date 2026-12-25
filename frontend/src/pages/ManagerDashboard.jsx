@@ -92,7 +92,7 @@ export default function ManagerDashboard() {
                   <li key={b.id}>
                     <Link to={`/${user.role}/bookings`} className="block px-4 py-3 hover:bg-gray-50">
                       <div className="text-sm font-medium text-gray-900 truncate">{b.name} <span className="font-normal text-gray-500">· {b.department}</span></div>
-                      <div className="text-xs text-gray-500 mt-0.5 truncate">{b.is_change && 'Move to '}{slotText(b)}</div>
+                      <div className="text-xs text-gray-500 mt-0.5 sm:truncate">{b.is_change && 'Move to '}{slotText(b)}</div>
                     </Link>
                   </li>
                 ))}
@@ -115,13 +115,13 @@ export default function ManagerDashboard() {
                     <li key={e.id}>
                       <button onClick={() => setSelectedId(e.id)} className="w-full text-left px-4 py-3 hover:bg-gray-50 flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="text-sm font-medium text-gray-900 truncate">{e.name}</div>
-                          <div className="text-xs text-gray-500 mt-0.5 truncate">
+                          <div className="text-sm font-medium text-gray-900 sm:truncate">{e.name}</div>
+                          <div className="text-xs text-gray-500 mt-0.5 sm:truncate">
                             {formatDateRange(e.event_date, e.end_date, formatDayMonth)}
                             {e.event_time ? ` · ${formatTimeRange(e.event_time, e.end_time)}` : ''}
                             {e.location ? ` · ${e.location}` : ''}
                           </div>
-                          <ReadinessReason readiness={e.readiness} reason={e.readiness_reason} className="text-xs mt-0.5 truncate" />
+                          <ReadinessReason readiness={e.readiness} reason={e.readiness_reason} className="text-xs mt-0.5 sm:truncate" />
                         </div>
                         <div className="flex flex-col items-end gap-1 flex-shrink-0">
                           <EventBadges event={e} size="sm" showScheduled={false} />
@@ -227,8 +227,8 @@ function WeekList({ events, today, onOpen, scheduleLink }) {
                 <button onClick={() => onOpen(e.id)} className="w-full text-left px-4 py-2.5 hover:bg-gray-50 flex items-start gap-3">
                   <span className="mt-1.5 h-2.5 w-2.5 rounded-sm flex-shrink-0 border border-black/10" style={{ backgroundColor: e.building?.color || NO_BUILDING_COLOR }} />
                   <div className="min-w-0 flex-1">
-                    <div className={`text-sm truncate ${e.status === 'cancelled' ? 'text-gray-500 line-through' : 'text-gray-900'}`}>{e.name}</div>
-                    <div className="text-xs text-gray-500 truncate">
+                    <div className={`text-sm sm:truncate ${e.status === 'cancelled' ? 'text-gray-500 line-through' : 'text-gray-900'}`}>{e.name}</div>
+                    <div className="text-xs text-gray-500 sm:truncate">
                       {formatTimeRange(e.event_time, e.end_time) || 'Time TBA'}
                       {e.location ? ` · ${e.location}` : ''}
                       {e.end_date && e.end_date !== e.event_date ? ` · until ${formatDayMonth(e.end_date)}` : ''}

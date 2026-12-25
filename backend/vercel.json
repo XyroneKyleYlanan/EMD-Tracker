@@ -17,6 +17,11 @@
       },
       "continue": true
     },
+    {
+      "src": "/app/assets/(.*)",
+      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
+      "continue": true
+    },
     { "src": "/app/(.*)", "dest": "/public/app/$1" },
     { "src": "/(favicon\\.ico|robots\\.txt)", "dest": "/public/$1" },
     { "src": "/(.*)", "dest": "/api/index.php" }

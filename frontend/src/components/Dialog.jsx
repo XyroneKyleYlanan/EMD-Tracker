@@ -1,15 +1,18 @@
 import { useEscapeKey } from '../lib/useEscapeKey'
+import { useKeepFocus } from '../lib/useKeepFocus'
 
 export const inputClass = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-neu-green focus:border-transparent'
 
 // A small window with a form: a title, its fields, then Cancel and the main button.
 export default function Dialog({ title, onClose, onSubmit, submitLabel, submitDisabled, dismiss = 'Cancel', error, children }) {
   useEscapeKey(onClose)
+  const windowRef = useKeepFocus()
 
   return (
     <div className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 md:p-6">
       <div className="fixed inset-0 bg-black/40" onClick={onClose}></div>
-      <form onSubmit={onSubmit} role="dialog" aria-modal="true" aria-label={title} className="relative bg-white rounded-xl shadow-xl w-full max-w-md">
+      <div ref={windowRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label={title} className="relative bg-white rounded-xl shadow-xl w-full max-w-md outline-none">
+        <form onSubmit={onSubmit}>
         <header className="px-6 py-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
         </header>
@@ -23,7 +26,8 @@ export default function Dialog({ title, onClose, onSubmit, submitLabel, submitDi
             {submitLabel}
           </button>
         </footer>
-      </form>
+        </form>
+      </div>
     </div>
   )
 }

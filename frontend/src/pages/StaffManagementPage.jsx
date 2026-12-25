@@ -158,7 +158,7 @@ export default function StaffManagementPage() {
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-          <div className="hidden md:grid grid-cols-[minmax(0,2fr)_minmax(0,2fr)_170px_120px_180px] gap-4 px-5 py-3 bg-gray-50 text-xs font-semibold text-gray-600 border-b border-gray-200">
+          <div className="hidden xl:grid grid-cols-[minmax(0,2fr)_minmax(0,2fr)_170px_120px_180px] gap-4 px-5 py-3 bg-gray-50 text-xs font-semibold text-gray-600 border-b border-gray-200">
             <div>Name</div>
             <div>Email</div>
             <div>Role</div>
@@ -169,7 +169,7 @@ export default function StaffManagementPage() {
           {filtered.map((u) => (
             <div
               key={u.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_170px_120px_180px] gap-x-3 gap-y-1 md:gap-4 px-4 md:px-5 py-3 md:py-4 border-b border-gray-100 last:border-0 items-center"
+              className="grid grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_170px_120px_180px] gap-x-3 gap-y-1 xl:gap-4 px-4 xl:px-5 py-3 xl:py-4 border-b border-gray-100 last:border-0 items-center"
             >
               <div className="font-medium text-gray-900 flex items-center gap-2">
                 {u.name}
@@ -177,16 +177,16 @@ export default function StaffManagementPage() {
                   <span className="text-[11px] font-medium bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-md">You</span>
                 )}
               </div>
-              {/* On a phone these share the second line, under the name and the buttons. */}
-              <div className="order-1 md:order-none col-span-2 min-w-0 flex items-center gap-2 md:contents">
-                <div className="order-1 md:order-none min-w-0 text-sm text-gray-600 truncate">{u.email}</div>
-                <div className="flex-shrink-0 max-w-1/2 md:max-w-none md:min-w-0 flex items-center gap-2">
+              {/* On phones and tablets these share the second line, under the name and the buttons. */}
+              <div className="order-1 xl:order-none col-span-2 min-w-0 flex items-center gap-2 xl:contents">
+                <div className="order-1 xl:order-none min-w-0 text-sm text-gray-600 truncate">{u.email}</div>
+                <div className="flex-shrink-0 max-w-1/2 xl:max-w-none xl:min-w-0 flex items-center gap-2">
                   <span className={`flex-shrink-0 text-xs font-medium px-2 py-0.5 rounded-md ${ROLE_COLORS[u.role]}`}>
                     {ROLE_LABELS[u.role]}
                   </span>
                   {u.department && <span className="text-xs text-gray-500 truncate" title={u.department.name}>{u.department.short_name || u.department.name}</span>}
                 </div>
-                <div className={`text-xs ${u.is_active ? 'hidden md:block' : 'order-2 md:order-none'}`}>
+                <div className={`text-xs ${u.is_active ? 'hidden xl:block' : 'order-2 xl:order-none'}`}>
                   {u.is_active ? (
                     <span className="inline-flex items-center gap-1.5 text-emerald-700">
                       <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></span>
@@ -200,7 +200,7 @@ export default function StaffManagementPage() {
                   )}
                 </div>
               </div>
-              <div className="flex items-center gap-1 justify-end -mr-2.5 md:mr-0">
+              <div className="flex items-center gap-1 justify-end -mr-2.5 xl:mr-0">
                 <button
                   onClick={() => handleEdit(u)}
                   className="text-sm text-gray-600 hover:bg-gray-100 px-2.5 py-1 rounded-md"

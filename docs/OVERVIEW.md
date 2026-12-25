@@ -157,7 +157,7 @@ The Event model's `readiness` accessor delegates to this service. Called automat
 | Role | Can do | Cannot do |
 |---|---|---|
 | **Administrator** | Everything: manage user accounts, event details (date, time, venue), venues, tasks, documents, analytics, reports, Excel export | (nothing restricted) |
-| **Officer** | Answer bookings; event preparation: add, edit and assign tasks; upload and delete documents; view analytics; export the Schedule to Excel | Edit event details or delete events; manage user accounts or venues |
+| **Officer** | Answer bookings; event preparation: add, edit and assign tasks; upload documents (only the Administrator deletes them); view analytics; export the Schedule to Excel | Edit event details or delete events; manage user accounts or venues |
 | **Staff** | See every event and the Schedule; update the status of their own tasks; download reports and documents; change own password | Create or edit events or tasks, assign tasks, view analytics, manage users |
 | **Department** | Book venues, join a waitlist, change or cancel its own bookings; see a short version of the Schedule | Open the EMD's events, tasks, files, reports or analytics; see what another department booked for |
 
@@ -187,6 +187,8 @@ Every event moves through one lifecycle, shown with the same badges on every pag
 - **Rescheduled** is a mark, not a status: when the start date or time changes, the form asks whether the event was moved or the date was entered wrong. A moved event remembers where it was first scheduled ("Rescheduled from Fri, Oct 3") and still becomes ongoing and completed like any other event.
 
 **No double bookings:** two bookings clash when they're at the same venue and room (or one takes the whole venue), on overlapping days, at overlapping times (no time means all day). Rooms are compared by their numbers, so "rm 101" and "Room 101" are the same, and "Rooms 504-507" has Room 505 in it. The form says a slot is taken while it's being chosen, and the server refuses to save one. The check and the save happen while the venue is locked, so two people saving at the same moment can't both get it. Cancelled events don't count; older overlaps stay marked "Overlap" until someone moves one. Key files: `VenueClashes.php` (the rule) and `VenueSlots.php` (refusing it).
+
+**The Schedule page** works like a spreadsheet: the whole year is in it, the column headers stay in view, and it opens at today. Phones and tablets show cards instead, from today on, with "Show earlier events".
 
 **Online booking:** a department's booking is penciled in and holds its slot until an Admin or Officer answers. If the slot is taken, the department can join a waitlist. Whenever a slot is freed, the first in line whose hours fit gets it, in the same step, and the EMD still approves it. Before approving, the EMD sees what else is on in the same building at that time. That never blocks: NEU has hundreds of rooms, typed by hand, so the system refuses the clear clashes and the EMD decides the rest. Key file: `Bookings.php`.
 
@@ -257,7 +259,7 @@ Capstone 1 and the Capstone 2 defense followed the first rules: no outside servi
 
 - **18 database tables**: 9 of our own and 9 that Laravel uses
 - **61 API routes**
-- **278 automated tests** (`php artisan test`), plus 16 for the website (`npm test`)
+- **285 automated tests** (`php artisan test`), plus 16 for the website (`npm test`)
 - **4 user roles**: Administrator, Officer, Staff and Department
 - **About 100 lines** of readiness rules, including the reason shown with each result
 - **10 demo users** + about **330 made-up events** + **18 demo tasks** in the seeder

@@ -111,6 +111,7 @@ function OptionList({ panelRef, place, options, value, onChoose, onLeave }) {
         ref={listRef}
         id={listId}
         role="listbox"
+        aria-label="Choices"
         tabIndex={-1}
         aria-activedescendant={shown[active] ? `${listId}-${active}` : undefined}
         className="overflow-y-auto overscroll-contain max-h-72 py-1 focus:outline-none"

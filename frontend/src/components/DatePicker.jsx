@@ -26,7 +26,7 @@ export default function DatePicker({ id, label, value, onChange, min, startAt })
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${label}: ${value ? formatDateShort(value) : 'not chosen'}`}
+        aria-label={`${label}: ${value ? formatDateShort(value) : 'Choose a date'}`}
         className="w-full inline-flex items-center justify-between gap-2 px-3 py-2 border border-gray-300 rounded-lg bg-white text-base md:text-sm text-left text-gray-900 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-neu-green"
       >
         <span className={`truncate ${value ? '' : 'text-gray-500'}`}>{value ? formatDateShort(value) : 'Choose a date'}</span>

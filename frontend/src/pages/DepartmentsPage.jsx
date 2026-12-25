@@ -81,7 +81,7 @@ export default function DepartmentsPage() {
             return (
               <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
                 <div className={`min-w-0 ${d.is_active ? '' : 'opacity-60'}`}>
-                  <div className="text-sm font-medium text-gray-900 truncate">
+                  <div className="text-sm font-medium text-gray-900 sm:truncate">
                     {d.name}
                     {d.short_name && <span className="ml-2 font-normal text-gray-500">{d.short_name}</span>}
                   </div>

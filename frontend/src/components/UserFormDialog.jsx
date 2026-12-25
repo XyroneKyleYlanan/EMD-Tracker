@@ -3,6 +3,7 @@ import api from '../lib/api'
 import { NEW_DEPARTMENT } from '../lib/options'
 import { useCloseForm } from '../lib/useCloseForm'
 import { useEscapeKey } from '../lib/useEscapeKey'
+import { useKeepFocus } from '../lib/useKeepFocus'
 import { useAuth } from '../contexts/auth'
 import { useConfirm } from '../contexts/confirm'
 import { useToast } from '../contexts/toast'
@@ -47,6 +48,7 @@ export default function UserFormDialog({ open, user, onClose, onSaved }) {
 
   const close = useCloseForm(form, onClose)
   useEscapeKey(close, open)
+  const windowRef = useKeepFocus(open)
 
   if (!open) return null
 
@@ -101,7 +103,7 @@ export default function UserFormDialog({ open, user, onClose, onSaved }) {
     <div className="fixed inset-0 z-50 flex items-start md:items-center justify-center p-4 md:p-6">
       <div className="fixed inset-0 bg-black/40" onClick={close}></div>
 
-      <div className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-full flex flex-col">
+      <div ref={windowRef} role="dialog" aria-modal="true" tabIndex={-1} aria-label={user ? 'Edit account' : 'New account'} className="relative bg-white rounded-xl shadow-xl w-full max-w-md max-h-full flex flex-col outline-none">
         <header className="px-6 py-4 border-b border-gray-200">
           <h2 className="text-lg font-semibold text-gray-900">{user ? 'Edit account' : 'New account'}</h2>
         </header>

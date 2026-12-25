@@ -125,6 +125,16 @@
   padding: 6px 8px;
 }
 
+/* Days of the month before and after: lighter, but still readable. */
+.fc-emd .fc-day-other .fc-daygrid-day-top {
+  opacity: 1;
+}
+
+.fc-emd .fc-day-other .fc-daygrid-day-number {
+  color: #6b7280;
+  font-weight: 400;
+}
+
 /* Today gets a green circle: yellow already means At Risk. */
 .fc-emd .fc-day-today {
   background-color: transparent !important;
