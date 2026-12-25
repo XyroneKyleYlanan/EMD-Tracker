@@ -7,6 +7,7 @@ use App\Models\Department;
 use App\Models\Event;
 use App\Services\DepartmentNames;
 use App\Services\VenueClashes;
+use App\Services\VenueSlots;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -225,7 +226,11 @@ class SearchSchedule extends Lookup
     private function notes(Event $slot): array
     {
         if (! $slot->exists) {
-            return ['pencil booked, waiting for the EMD\'s approval'];
+            return array_filter([
+                'pencil booked, waiting for the EMD\'s approval',
+                // Said outright, or the AI makes up a name for it.
+                VenueSlots::nameFor($this->user, $slot) === null ? 'what it is for is private: say so, and never make up a name' : null,
+            ]);
         }
 
         // The rest is only on the EMD's own pages.

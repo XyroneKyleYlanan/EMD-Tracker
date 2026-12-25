@@ -243,6 +243,20 @@ class AssistantTest extends TestCase
         $this->assertStringContainsString('This month ends on Thu, Dec 31, 2026, and next month is Fri, Jan 1, 2027 to Sun, Jan 31, 2027.', $told);
     }
 
+    // Without this, the AI once made up a name for it.
+    public function test_a_private_booking_says_that_its_purpose_is_private(): void
+    {
+        $this->booking($this->ced, 'Secret Launch', '2027-01-20');
+        $private = 'what it is for is private';
+
+        $seen = $this->look(new SearchSchedule($this->cas), ['from' => '2027-01-20', 'to' => '2027-01-20']);
+        $this->assertStringContainsString($private, $seen);
+        $this->assertStringContainsString('never make up a name', $seen);
+        $this->assertStringNotContainsString('Secret', $seen);
+        $this->assertStringNotContainsString($private, $this->look(new SearchSchedule($this->ced), ['from' => '2027-01-20', 'to' => '2027-01-20']));
+        $this->assertStringNotContainsString($private, $this->look(new SearchSchedule($this->officer), ['from' => '2027-01-20', 'to' => '2027-01-20']));
+    }
+
     public function test_a_year_alone_is_a_year_and_not_part_of_a_name(): void
     {
         $this->event('Freshmen Orientation 2026', '2027-01-08');
